@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Elegant Diagram Drawer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="diagram-styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.1/font/bootstrap-icons.css">
+  <style>
+    /* Any additional styles or overrides can go here */
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app-header">
+      <span class="logo">🖊️</span>
+      <h1>Elegant Diagram Drawer</h1>
+      <div class="toggle-container">
+        <button id="themeToggle" class="secondary"><i class="bi bi-moon"></i> Dark Mode</button>
+      </div>
+    </div>
+    
+    <!-- Hidden file input for loading files -->
+    <input type="file" id="fileInput" style="display: none;" accept=".txt">
+    
+    <div class="toolbar">
+      <div>
+        <label for="diagramType" class="panel-title"><i class="bi bi-diagram-3"></i> Diagram Type</label>
+        <select id="diagramType">
+          <option value="class">Class Diagram</option>
+          <option value="sequence">Sequence Diagram</option>
+          <option value="flow">Flow Diagram</option>
+        </select>
+      </div>
+      
+      <button id="exampleBtn" class="secondary"><i class="bi bi-lightning"></i> Load Example</button>
+      <button id="loadFileBtn" class="secondary"><i class="bi bi-file-earmark-text"></i> Load From File</button>
+    </div>
+    
+    <div class="split-layout">
+      <div class="editor-pane">
+        <div class="panel-title"><i class="bi bi-code-square"></i> Diagram Code</div>
+        <textarea id="input" placeholder="Enter your diagram instructions here..."></textarea>
+        
+        <div class="controls">
+          <button id="drawButton" class="success"><i class="bi bi-play-fill"></i> Draw Diagram</button>
+          <button id="clearBtn"><i class="bi bi-trash"></i> Clear</button>
+          <button id="copyBtn"><i class="bi bi-clipboard"></i> Copy Code</button>
+          <button id="saveBtn"><i class="bi bi-download"></i> Save Code</button>
+          <button id="iterateBtn" class="primary"><i class="bi bi-arrow-repeat"></i> Iterate</button>
+        </div>
+        
+        <!-- Iteration Controls Panel (hidden by default) -->
+        <div id="iterationPanel" style="display: none; margin-top: 15px; padding: 15px; background-color: rgba(var(--primary-color-rgb), 0.05); border-radius: var(--border-radius);">
+          <div class="panel-title">
+            <i class="bi bi-arrow-repeat"></i> Iteration 
+            <span id="iterationCount" class="iteration-badge">1</span>
+          </div>
+          
+          <div class="iteration-controls">
+            <button class="iteration-control-button" id="compareBtn">
+              <i class="bi bi-layout-split"></i> Compare Versions
+            </button>
+            <button class="iteration-control-button" id="saveIterationBtn">
+              <i class="bi bi-save"></i> Save This Version
+            </button>
+            <button class="iteration-control-button" id="prevIterationBtn">
+              <i class="bi bi-arrow-left"></i> Previous
+            </button>
+            <button class="iteration-control-button" id="nextIterationBtn">
+              <i class="bi bi-arrow-right"></i> Next
+            </button>
+          </div>
+          
+          <div style="margin-top: 15px;">
+            <label for="iterationNotes" class="panel-title" style="font-size: 14px;">
+              <i class="bi bi-journal-text"></i> Iteration Notes
+            </label>
+            <textarea id="iterationNotes" placeholder="What changed in this iteration?" style="height: 80px; margin-top: 5px;"></textarea>
+          </div>
+        </div>
+      </div>
+      
+      <div class="diagram-pane">
+        <div class="panel-title"><i class="bi bi-bounding-box"></i> Diagram View</div>
+        <div class="svg-container" style="position: relative;">
+          <div id="loadingIndicator" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10;">
+            <div class="loading"></div>
+            <div style="margin-top: 10px; text-align: center;">Rendering diagram...</div>
+          </div>
+          
+          <svg id="canvas" width="100%" height="600" style="touch-action:none;">
+            <g id="diagramGroup"></g>
+          </svg>
+          
+          <div class="zoom-controls" style="position: absolute; bottom: 15px; right: 15px; display: flex; gap: 5px;">
+            <button onclick="zoomIn()" title="Zoom In"><i class="bi bi-zoom-in"></i></button>
+            <button onclick="zoomOut()" title="Zoom Out"><i class="bi bi-zoom-out"></i></button>
+            <button onclick="resetView()" title="Reset View"><i class="bi bi-arrows-fullscreen"></i></button>
+            <button id="downloadBtn" title="Download SVG"><i class="bi bi-download"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="parser.js"></script>
+  <script src="diagram-effects.js"></script>
+  <script>
+    // Zoom and Pan logic
+    let scale = 1, translateX = 0, translateY = 0;
+    const svg = document.getElementById('canvas');
+    const group = document.getElementById('diagramGroup');
+    let isPanning = false, startX = 0, startY = 0, lastX = 0, lastY = 0;
+    
+    // Initialize app with event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+      // Draw button setup
+      const drawButton = document.getElementById('drawButton');
+      if (drawButton) {
+        drawButton.addEventListener('click', function() {
+          showLoading(true);
+          setTimeout(() => {
+            try {
+              if (window.draw) {
+                window.draw();
+              } else {
+                showError("Draw function not found!");
+              }
+            } catch (err) {
+              console.error("Error drawing diagram:", err);
+              showError("Error drawing diagram: " + err.message);
+            } finally {
+              // Always ensure loading indicator is hidden
+              showLoading(false);
+            }
+          }, 100); // Small delay for UI feedback
+        });
+      }
+      
+      // Clear button
+      const clearBtn = document.getElementById('clearBtn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+          document.getElementById('input').value = '';
+          group.innerHTML = '';
+        });
+      }
+      
+      // Copy code button
+      const copyBtn = document.getElementById('copyBtn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+          const textArea = document.getElementById('input');
+          textArea.select();
+          document.execCommand('copy');
+          showToast("Code copied to clipboard!");
+        });
+      }
+      
+      // Save code button
+      const saveBtn = document.getElementById('saveBtn');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', function() {
+          const text = document.getElementById('input').value;
+          const blob = new Blob([text], { type: 'text/plain' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          
+          const diagramType = document.getElementById('diagramType').value;
+          a.href = url;
+          a.download = `diagram-${diagramType}-${new Date().toISOString().slice(0,10)}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          
+          showToast("Code saved to file!");
+        });
+      }
+      
+      // File input setup
+      const loadFileBtn = document.getElementById('loadFileBtn');
+      const fileInput = document.getElementById('fileInput');
+      
+      if (loadFileBtn && fileInput) {
+        loadFileBtn.addEventListener('click', function() {
+          fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', function() {
+          const file = this.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+              document.getElementById('input').value = e.target.result;
+              showToast(`File "${file.name}" loaded successfully!`);
+            };
+            reader.readAsText(file);
+          }
+        });
+      }
+      
+      // Set class diagram as default selected option
+      const diagramTypeSelect = document.getElementById('diagramType');
+      if (diagramTypeSelect) {
+        diagramTypeSelect.value = 'class';
+      }
+      
+      // Set up initial view
+      resetView();
+      
+      // Initialize enhanced diagram features
+      if (window.initEnhancedDiagram) {
+        window.initEnhancedDiagram();
+      }
+    });
+    
+    // Show/hide loading indicator
+    function showLoading(show) {
+      const loader = document.getElementById('loadingIndicator');
+      if (loader) {
+        loader.style.display = show ? 'block' : 'none';
+      }
+    }
+    
+    // Show toast message
+    function showToast(message) {
+      // Create toast if it doesn't exist
+      let toast = document.getElementById('toast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'toast';
+        toast.style.position = 'fixed';
+        toast.style.bottom = '20px';
+        toast.style.left = '50%';
+        toast.style.transform = 'translateX(-50%)';
+        toast.style.backgroundColor = 'var(--dark-color)';
+        toast.style.color = 'white';
+        toast.style.padding = '10px 20px';
+        toast.style.borderRadius = 'var(--border-radius)';
+        toast.style.boxShadow = '0 3px 10px rgba(0,0,0,0.2)';
+        toast.style.zIndex = '1000';
+        toast.style.transition = 'opacity 0.3s ease';
+        document.body.appendChild(toast);
+      }
+      
+      // Show message
+      toast.textContent = message;
+      toast.style.opacity = '1';
+      
+      // Hide after 3 seconds
+      setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 3000);
+    }
+    
+    // Show error message
+    function showError(message) {
+      showToast('❌ ' + message);
+    }
+
+    function updateTransform() {
+      group.setAttribute('transform', `translate(${translateX},${translateY}) scale(${scale})`);
+    }
+
+    function zoomIn() {
+      scale *= 1.2;
+      updateTransform();
+    }
+    function zoomOut() {
+      scale /= 1.2;
+      updateTransform();
+    }
+    function resetView() {
+      scale = 1; translateX = 0; translateY = 0;
+      updateTransform();
+    }
+
+    svg.addEventListener('mousedown', function(e) {
+      isPanning = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastX = translateX;
+      lastY = translateY;
+      
+      // Change cursor
+      svg.style.cursor = 'grabbing';
+    });
+    
+    svg.addEventListener('mousemove', function(e) {
+      if (!isPanning) return;
+      translateX = lastX + (e.clientX - startX);
+      translateY = lastY + (e.clientY - startY);
+      updateTransform();
+    });
+    
+    svg.addEventListener('mouseup', function() { 
+      isPanning = false; 
+      svg.style.cursor = 'grab';
+    });
+    
+    svg.addEventListener('mouseleave', function() { 
+      isPanning = false;
+      svg.style.cursor = 'default';
+    });
+    
+    svg.addEventListener('mouseenter', function() {
+      svg.style.cursor = 'grab';
+    });
+
+    svg.addEventListener('wheel', function(e) {
+      e.preventDefault();
+      const { left, top } = svg.getBoundingClientRect();
+      const mouseX = e.clientX - left - translateX;
+      const mouseY = e.clientY - top - translateY;
+      const delta = e.deltaY < 0 ? 1.2 : 1/1.2;
+      scale *= delta;
+      // Zoom to mouse position
+      translateX -= (mouseX) * (delta - 1);
+      translateY -= (mouseY) * (delta - 1);
+      updateTransform();
+    }, { passive: false });
+    
+    // Dark mode toggle
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', function() {
+      document.body.classList.toggle('dark-theme');
+      const isDarkMode = document.body.classList.contains('dark-theme');
+      this.innerHTML = isDarkMode ? 
+        '<i class="bi bi-sun"></i> Light Mode' : '<i class="bi bi-moon"></i> Dark Mode';
+        
+      // Update SVG background
+      if (isDarkMode) {
+        svg.style.backgroundColor = '#2d2d2d';
+        svg.style.border = '1px solid var(--border-color)';
+      } else {
+        svg.style.backgroundColor = 'white';
+        svg.style.border = '1px solid var(--border-color)';
+      }
+    });
+    
+    
+    // Download SVG button
+    document.getElementById('downloadBtn').addEventListener('click', function() {
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([svgData], {type: 'image/svg+xml'});
+      const url = URL.createObjectURL(blob);
+      
+      const a = document.createElement('a');
+      const diagramType = document.getElementById('diagramType').value;
+      a.href = url;
+      a.download = `diagram-${diagramType}-${new Date().toISOString().slice(0,10)}.svg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      showToast("SVG downloaded successfully!");
+    });
+    
+    // Iteration functionality
+    const iterations = [];
+    let currentIteration = 0;
+    
+    function saveIteration() {
+      const diagramCode = document.getElementById('input').value;
+      const diagramType = document.getElementById('diagramType').value;
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const notes = document.getElementById('iterationNotes')?.value || '';
+      
+      iterations.push({
+        code: diagramCode,
+        type: diagramType,
+        svg: svgData,
+        notes: notes,
+        timestamp: new Date().toISOString()
+      });
+      
+      currentIteration = iterations.length - 1;
+      updateIterationDisplay();
+      
+      // Save to localStorage
+      try {
+        localStorage.setItem('diagramIterations', JSON.stringify(iterations));
+        localStorage.setItem('currentIteration', currentIteration);
+      } catch (e) {
+        console.warn('Could not save iterations to localStorage:', e);
+      }
+      
+      return iterations.length;
+    }
+    
+    function loadIteration(index) {
+      if (index < 0 || index >= iterations.length) return false;
+      
+      const iteration = iterations[index];
+      document.getElementById('input').value = iteration.code;
+      document.getElementById('diagramType').value = iteration.type;
+      
+      if (document.getElementById('iterationNotes')) {
+        document.getElementById('iterationNotes').value = iteration.notes || '';
+      }
+      
+      currentIteration = index;
+      updateIterationDisplay();
+      
+      // Redraw the diagram
+      showLoading(true);
+      setTimeout(() => {
+        try {
+          if (window.draw) {
+            window.draw();
+          }
+        } catch (err) {
+          console.error("Error loading iteration:", err);
+        } finally {
+          showLoading(false);
+        }
+      }, 100);
+      
+      // Save current position to localStorage
+      try {
+        localStorage.setItem('currentIteration', currentIteration);
+      } catch (e) {
+        console.warn('Could not save current iteration to localStorage:', e);
+      }
+      
+      return true;
+    }
+    
+    function updateIterationDisplay() {
+      const iterCount = document.getElementById('iterationCount');
+      if (iterCount) {
+        iterCount.textContent = (currentIteration + 1) + '/' + iterations.length;
+      }
+      
+      // Update navigation buttons
+      const prevBtn = document.getElementById('prevIterationBtn');
+      const nextBtn = document.getElementById('nextIterationBtn');
+      
+      if (prevBtn) {
+        prevBtn.disabled = currentIteration <= 0;
+      }
+      
+      if (nextBtn) {
+        nextBtn.disabled = currentIteration >= iterations.length - 1;
+      }
+      
+      // Show the iteration panel if we have iterations
+      const iterationPanel = document.getElementById('iterationPanel');
+      if (iterationPanel) {
+        iterationPanel.style.display = iterations.length > 0 ? 'block' : 'none';
+      }
+    }
+    
+    // Initialize iteration controls
+    document.addEventListener('DOMContentLoaded', function() {
+      // Load iterations from localStorage if available
+      try {
+        const savedIterations = localStorage.getItem('diagramIterations');
+        const savedCurrentIteration = localStorage.getItem('currentIteration');
+        
+        if (savedIterations) {
+          const parsed = JSON.parse(savedIterations);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            iterations.push(...parsed);
+            
+            if (savedCurrentIteration) {
+              currentIteration = parseInt(savedCurrentIteration, 10) || 0;
+              // Ensure we're in bounds
+              currentIteration = Math.max(0, Math.min(currentIteration, iterations.length - 1));
+              
+              // Load the current iteration
+              setTimeout(() => {
+                loadIteration(currentIteration);
+              }, 300);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load iterations from localStorage:', e);
+      }
+      
+      // Iterate button
+      const iterateBtn = document.getElementById('iterateBtn');
+      if (iterateBtn) {
+        iterateBtn.addEventListener('click', function() {
+          // Save current iteration
+          const iterationNumber = saveIteration();
+          
+          // Show the iteration panel
+          const iterationPanel = document.getElementById('iterationPanel');
+          if (iterationPanel) {
+            iterationPanel.style.display = 'block';
+          }
+          
+          // Show a toast
+          showToast(`Saved as iteration ${iterationNumber}`);
+          
+          // Add a hint about entering notes
+          const notesField = document.getElementById('iterationNotes');
+          if (notesField) {
+            const hint = document.createElement('div');
+            hint.className = 'iteration-hint';
+            hint.textContent = 'Add notes about this iteration here';
+            hint.style.top = (notesField.offsetTop + 30) + 'px';
+            hint.style.left = (notesField.offsetLeft + notesField.offsetWidth / 2) + 'px';
+            document.body.appendChild(hint);
+            
+            setTimeout(() => {
+              document.body.removeChild(hint);
+            }, 3000);
+          }
+        });
+      }
+      
+      // Previous iteration button
+      const prevIterationBtn = document.getElementById('prevIterationBtn');
+      if (prevIterationBtn) {
+        prevIterationBtn.addEventListener('click', function() {
+          if (currentIteration > 0) {
+            loadIteration(currentIteration - 1);
+          }
+        });
+      }
+      
+      // Next iteration button
+      const nextIterationBtn = document.getElementById('nextIterationBtn');
+      if (nextIterationBtn) {
+        nextIterationBtn.addEventListener('click', function() {
+          if (currentIteration < iterations.length - 1) {
+            loadIteration(currentIteration + 1);
+          }
+        });
+      }
+      
+      // Save iteration button
+      const saveIterationBtn = document.getElementById('saveIterationBtn');
+      if (saveIterationBtn) {
+        saveIterationBtn.addEventListener('click', function() {
+          // Update notes for current iteration
+          if (currentIteration >= 0 && currentIteration < iterations.length) {
+            const notes = document.getElementById('iterationNotes')?.value || '';
+            iterations[currentIteration].notes = notes;
+            
+            // Save to localStorage
+            try {
+              localStorage.setItem('diagramIterations', JSON.stringify(iterations));
+            } catch (e) {
+              console.warn('Could not save iterations to localStorage:', e);
+            }
+            
+            showToast('Iteration updated');
+          }
+        });
+      }
+      
+      // Compare versions button
+      const compareBtn = document.getElementById('compareBtn');
+      if (compareBtn) {
+        compareBtn.addEventListener('click', function() {
+          if (iterations.length < 2) {
+            showToast('Need at least 2 iterations to compare');
+            return;
+          }
+          
+          // Create a comparison modal
+          const modal = document.createElement('div');
+          modal.style.position = 'fixed';
+          modal.style.top = '0';
+          modal.style.left = '0';
+          modal.style.width = '100%';
+          modal.style.height = '100%';
+          modal.style.backgroundColor = 'rgba(0,0,0,0.7)';
+          modal.style.zIndex = '1000';
+          modal.style.display = 'flex';
+          modal.style.flexDirection = 'column';
+          modal.style.justifyContent = 'center';
+          modal.style.alignItems = 'center';
+          
+          // Add close button
+          const closeBtn = document.createElement('button');
+          closeBtn.textContent = 'Close Comparison View';
+          closeBtn.style.margin = '20px';
+          closeBtn.style.padding = '10px 20px';
+          closeBtn.style.backgroundColor = 'var(--primary-color)';
+          closeBtn.style.color = 'white';
+          closeBtn.style.border = 'none';
+          closeBtn.style.borderRadius = 'var(--border-radius)';
+          closeBtn.style.cursor = 'pointer';
+          
+          // Add comparison container
+          const container = document.createElement('div');
+          container.style.width = '90%';
+          container.style.maxWidth = '1400px';
+          container.style.backgroundColor = 'var(--background-color)';
+          container.style.borderRadius = 'var(--border-radius)';
+          container.style.padding = '20px';
+          container.style.boxShadow = '0 5px 15px rgba(0,0,0,0.3)';
+          
+          // Add iteration selector controls
+          const controls = document.createElement('div');
+          controls.style.display = 'flex';
+          controls.style.justifyContent = 'space-between';
+          controls.style.marginBottom = '20px';
+          
+          // Create select dropdowns for iterations
+          const leftSelect = document.createElement('select');
+          const rightSelect = document.createElement('select');
+          
+          iterations.forEach((iter, idx) => {
+            const option1 = document.createElement('option');
+            option1.value = idx;
+            option1.textContent = `Iteration ${idx + 1}`;
+            
+            const option2 = document.createElement('option');
+            option2.value = idx;
+            option2.textContent = `Iteration ${idx + 1}`;
+            
+            leftSelect.appendChild(option1);
+            rightSelect.appendChild(option2);
+          });
+          
+          // Set default selections to current and previous iteration
+          leftSelect.value = Math.max(0, currentIteration - 1);
+          rightSelect.value = currentIteration;
+          
+          // Create labels
+          const leftLabel = document.createElement('div');
+          leftLabel.innerHTML = '<strong>Before:</strong>';
+          leftLabel.style.marginRight = '10px';
+          
+          const rightLabel = document.createElement('div');
+          rightLabel.innerHTML = '<strong>After:</strong>';
+          rightLabel.style.marginRight = '10px';
+          
+          // Add to controls
+          const leftControl = document.createElement('div');
+          leftControl.style.display = 'flex';
+          leftControl.style.alignItems = 'center';
+          leftControl.appendChild(leftLabel);
+          leftControl.appendChild(leftSelect);
+          
+          const rightControl = document.createElement('div');
+          rightControl.style.display = 'flex';
+          rightControl.style.alignItems = 'center';
+          rightControl.appendChild(rightLabel);
+          rightControl.appendChild(rightSelect);
+          
+          controls.appendChild(leftControl);
+          controls.appendChild(rightControl);
+          
+          // Create comparison view container
+          const comparisonView = document.createElement('div');
+          comparisonView.className = 'comparison-view';
+          
+          // Function to update comparison view
+          function updateComparisonView() {
+            const leftIdx = parseInt(leftSelect.value, 10);
+            const rightIdx = parseInt(rightSelect.value, 10);
+            
+            const leftIter = iterations[leftIdx];
+            const rightIter = iterations[rightIdx];
+            
+            comparisonView.innerHTML = '';
+            
+            // Left SVG container
+            const leftContainer = document.createElement('div');
+            leftContainer.className = 'svg-container';
+            leftContainer.innerHTML = leftIter.svg;
+            
+            const leftSvgLabel = document.createElement('div');
+            leftSvgLabel.className = 'svg-label';
+            leftSvgLabel.textContent = `Iteration ${leftIdx + 1}`;
+            leftContainer.appendChild(leftSvgLabel);
+            
+            // Right SVG container
+            const rightContainer = document.createElement('div');
+            rightContainer.className = 'svg-container';
+            rightContainer.innerHTML = rightIter.svg;
+            
+            const rightSvgLabel = document.createElement('div');
+            rightSvgLabel.className = 'svg-label';
+            rightSvgLabel.textContent = `Iteration ${rightIdx + 1}`;
+            rightContainer.appendChild(rightSvgLabel);
+            
+            comparisonView.appendChild(leftContainer);
+            comparisonView.appendChild(rightContainer);
+          }
+          
+          // Initial update
+          updateComparisonView();
+          
+          // Add change event listeners
+          leftSelect.addEventListener('change', updateComparisonView);
+          rightSelect.addEventListener('change', updateComparisonView);
+          
+          // Add everything to container
+          container.appendChild(controls);
+          container.appendChild(comparisonView);
+          modal.appendChild(container);
+          modal.appendChild(closeBtn);
+          
+          // Add close button event listener
+          closeBtn.addEventListener('click', function() {
+            document.body.removeChild(modal);
+          });
+          
+          // Add modal to body
+          document.body.appendChild(modal);
+        });
+      }
+    });
+    
+    // Load examples - uses either existing button or enhanced example dropdown
+    document.getElementById('exampleBtn').addEventListener('click', function() {
+      const type = document.getElementById('diagramType').value;
+      let example = '';
+      
+      // Check if enhanced examples exist first
+      if (window.diagramExamples && window.diagramExamples[type]) {
+        example = window.diagramExamples[type];
+      } else {
+        // Fall back to basic examples
+        if (type === 'flow') {
+          example = `node start "Start"
+node input "Get User Input"
+node check "Input Valid?"
+node process "Process Data"
+node error "Show Error"
+node end "End"
+
+edge start input
+edge input check
+edge check process "yes"
+edge check error "no"
+edge process end
+edge error input "retry"`;
+        } else if (type === 'sequence') {
+          example = `participant User
+participant System
+participant Database
+
+User -> System: Login request
+System -> Database: Validate credentials
+Database -> System: Return result
+System -> User: Authentication response`;
+        } else if (type === 'class') {
+          example = `class Person {
+  -name: String
+  -age: int
+  +getName(): String
+  +setName(name: String): void
+  +getAge(): int
+  +setAge(age: int): void
+}
+
+class Student extends Person {
+  -studentId: String
+  +getStudentId(): String
+  +setStudentId(id: String): void
+}`;
+        }
+      }
+      
+      document.getElementById('input').value = example;
+      
+      // Trigger the draw function
+      console.log("Example loaded, calling draw function");
+      showLoading(true);
+      setTimeout(() => {
+        try {
+          if (window.draw) {
+            window.draw();
+          } else {
+            showError("Draw function not found after loading example!");
+          }
+        } catch (err) {
+          console.error("Error drawing example:", err);
+          showError("Error drawing example: " + err.message);
+        } finally {
+          // Always ensure loading indicator is hidden
+          showLoading(false);
+        }
+      }, 100);
+    });
+  </script>
+</body>
+</html>

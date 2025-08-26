@@ -1,0 +1,70 @@
+class Person {
+  -name: String
+  -dateOfBirth: Date
+  -address: String
+  +getName(): String
+  +setName(name: String): void
+  +getAge(): int
+}
+
+class Employee extends Person {
+  -employeeId: String
+  -department: Department
+  -salary: double
+  +getEmployeeId(): String
+  +getDepartment(): Department
+  +getSalary(): double
+  +setSalary(salary: double): void
+}
+
+class Customer extends Person {
+  -customerId: String
+  -loyaltyPoints: int
+  +getCustomerId(): String
+  +getLoyaltyPoints(): int
+  +addLoyaltyPoints(points: int): void
+}
+
+class Department {
+  -departmentId: String
+  -name: String
+  -location: String
+  +getDepartmentId(): String
+  +getName(): String
+  +getLocation(): String
+}
+
+class Project {
+  -projectId: String
+  -name: String
+  -startDate: Date
+  -endDate: Date
+  -budget: double
+  +getProjectDetails(): String
+  +calculateBudgetRemaining(): double
+}
+
+class Company {
+  -name: String
+  -foundedYear: int
+  -headquarters: String
+  +getName(): String
+  +getDepartments(): Department[]
+  +addDepartment(dept: Department): void
+}
+
+class Address {
+  -street: String
+  -city: String
+  -state: String
+  -zipCode: String
+  +getFullAddress(): String
+}
+
+Person <|-- Employee
+Person <|-- Customer
+Department o-- Employee
+Company *-- Department
+Employee -- Project
+Person -- Address
+Department -- Project
