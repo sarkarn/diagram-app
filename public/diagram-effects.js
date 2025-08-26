@@ -694,12 +694,12 @@ function createExamplesDropdown() {
   select.addEventListener('change', function() {
     const value = this.value;
     if (value && diagramExamples[value]) {
-      const textArea = document.getElementById('code');
+      const textArea = document.getElementById('input');
       if (textArea) {
         textArea.value = diagramExamples[value];
         
         // Trigger the diagram rendering
-        const drawButton = document.querySelector('button');
+        const drawButton = document.getElementById('drawButton');
         if (drawButton && drawButton.onclick) {
           drawButton.onclick.call(drawButton);
         }
