@@ -94,6 +94,11 @@ npm run dev
 
 4. Open your browser to http://localhost:3001
 
+## Few Examples
+
+<img width="1783" height="857" alt="image" src="https://github.com/user-attachments/assets/3383d2cd-5a8d-40fd-9ce4-64c605c3733e" />
+
+
 ## Tips
 
 * Use dark mode for a more comfortable viewing experience in low-light environments
