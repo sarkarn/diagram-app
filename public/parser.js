@@ -101,6 +101,7 @@ window.draw = function() {
 
 // FLOW DIAGRAM
 function drawFlow(input, svg, group) {
+  const defs = svg.querySelector('defs#diagramDefs');
   // --- Mermaid-like layout ---
   const lines = input.trim().split('\n');
   const nodes = {};
@@ -108,7 +109,7 @@ function drawFlow(input, svg, group) {
   const incoming = {};
   const outgoing = {};
   // Parse nodes and edges with better type detection
-  lines.forEach(line => {
+  lines.forEach((line, idx) => {
     if (line.startsWith('node')) {
       const match = line.match(/^node (\w+) "(.*)"$/);
       if (!match) return;
@@ -130,9 +131,14 @@ function drawFlow(input, svg, group) {
       } else if (id.toLowerCase().includes('error') || label.toLowerCase().includes('error') || 
                  label.toLowerCase().includes('fail') || label.toLowerCase().includes('exception')) {
         type = 'error';
+      } else if (id.toLowerCase().includes('db') || label.toLowerCase().includes('database')) {
+        type = 'database';
+      } else if (id.toLowerCase().includes('sub') || label.toLowerCase().includes('subroutine')) {
+        type = 'subroutine';
       }
       
-      nodes[id] = { label, id, type };
+  // record source line for mapping back to editor
+  nodes[id] = { label, id, type, line: idx + 1 };
       incoming[id] = incoming[id] || [];
       outgoing[id] = outgoing[id] || [];
     } else if (line.startsWith('edge')) {
@@ -140,7 +146,8 @@ function drawFlow(input, svg, group) {
       const edgeMatch = line.match(/^edge\s+(\w+)\s+(\w+)(?:\s+"([^"]*)")?$/);
       if (edgeMatch) {
         const [, from, to, label] = edgeMatch;
-        edges.push({ from, to, label });
+        // record edge with source line
+        edges.push({ from, to, label, line: idx + 1 });
         incoming[to] = incoming[to] || [];
         incoming[to].push(from);
         outgoing[from] = outgoing[from] || [];
@@ -151,7 +158,7 @@ function drawFlow(input, svg, group) {
       const arrowMatch = line.match(/(\w+)\s*->\s*(\w+)(?:\s*\[(.*)\])?/);
       if (arrowMatch) {
         const [, from, to, label] = arrowMatch;
-        edges.push({ from, to, label });
+        edges.push({ from, to, label, line: idx + 1 });
         incoming[to] = incoming[to] || [];
         incoming[to].push(from);
         outgoing[from] = outgoing[from] || [];
@@ -308,6 +315,14 @@ function drawFlow(input, svg, group) {
         <stop offset="0%" stop-color="#ffcdd2"/>
         <stop offset="100%" stop-color="#e53935"/>
       </linearGradient>
+      <linearGradient id="databaseGradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d1c4e9"/>
+        <stop offset="100%" stop-color="#5e35b1"/>
+      </linearGradient>
+      <linearGradient id="subroutineGradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c5cae9"/>
+        <stop offset="100%" stop-color="#3949ab"/>
+      </linearGradient>
       
       <!-- Enhanced Shadow Effects -->
       <filter id="enhancedShadow" x="-20%" y="-20%" width="140%" height="140%">
@@ -350,6 +365,10 @@ function drawFlow(input, svg, group) {
       nodeType = 'input';
     } else if (id.toLowerCase().includes('error') || label.toLowerCase().includes('error') || label.toLowerCase().includes('fail')) {
       nodeType = 'error';
+    } else if (id.toLowerCase().includes('db') || label.toLowerCase().includes('database')) {
+      nodeType = 'database';
+    } else if (id.toLowerCase().includes('sub') || label.toLowerCase().includes('subroutine')) {
+      nodeType = 'subroutine';
     } else {
       nodeType = 'process';
     }
@@ -361,7 +380,9 @@ function drawFlow(input, svg, group) {
       decision: "#8e24aa", // Purple
       process: "#fbc02d", // Yellow
       input: "#1e88e5",   // Blue
-      error: "#e53935"    // Red
+      error: "#e53935",    // Red
+      database: "#5e35b1", // Deep Purple
+      subroutine: "#3949ab" // Indigo
     };
     const color = nodeColors[nodeType] || "#4a90e2";
     
@@ -375,17 +396,17 @@ function drawFlow(input, svg, group) {
       const w = nodeWidth/1.2, h = nodeHeight/1.2;
       const points = `${cx},${cy-h/2} ${cx+w/2},${cy} ${cx},${cy+h/2} ${cx-w/2},${cy}`;
       
-      // Add white highlight behind node
+      // Add white highlight behind node (non-interactive)
       group.innerHTML += `<polygon points="${points}" fill="white" stroke="white" stroke-width="7" filter="none"/>`;
       
-      // Add actual node with enhanced shadow
-      group.innerHTML += `<polygon points="${points}" fill="url(#decisionGradient)" stroke="${color}" stroke-width="2.5" filter="url(#enhancedShadow)"/>`;
+      // Add actual node with enhanced shadow and data attributes
+      group.innerHTML += `<polygon points="${points}" fill="url(#decisionGradient)" stroke="${color}" stroke-width="2.5" filter="url(#enhancedShadow)" data-node-id="${id}" data-node-type="${nodeType}" data-line="${node.line}" class="diagram-node"/>`;
       
-      // Add text with better styling
+      // Add text with better styling (label references node)
       group.innerHTML += `
         <text x="${cx}" y="${cy+6}" 
               font-size="15" font-weight="bold" font-family='Segoe UI, Arial' 
-              text-anchor="middle" fill="white" filter="url(#textShadow)">
+              text-anchor="middle" fill="white" filter="url(#textShadow)" data-label-for="${id}" data-line="${node.line}">
           ${label}
         </text>`;
     } else if (nodeType === 'start' || nodeType === 'end') {
@@ -398,14 +419,38 @@ function drawFlow(input, svg, group) {
       // Add white highlight behind node
       group.innerHTML += `<ellipse cx="${cx}" cy="${cy}" rx="${rx+2}" ry="${ry+2}" fill="white" stroke="white" stroke-width="7" filter="none"/>`;
       
-      // Add actual node with enhanced shadow
-      group.innerHTML += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${nodeType}Gradient)" stroke="${color}" stroke-width="2.5" filter="url(#enhancedShadow)"/>`;
+      // Add actual node with enhanced shadow and data attributes
+      group.innerHTML += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${nodeType}Gradient)" stroke="${color}" stroke-width="2.5" filter="url(#enhancedShadow)" data-node-id="${id}" data-node-type="${nodeType}" data-line="${node.line}" class="diagram-node"/>`;
       
       // Add text with better styling
       group.innerHTML += `
         <text x="${cx}" y="${cy+6}" 
               font-size="15" font-weight="bold" font-family='Segoe UI, Arial' 
-              text-anchor="middle" fill="white" filter="url(#textShadow)">
+              text-anchor="middle" fill="white" filter="url(#textShadow)" data-label-for="${id}" data-line="${node.line}">
+          ${label}
+        </text>`;
+    } else if (nodeType === 'database') {
+      // Database shape (cylinder)
+      const cx = x + nodeWidth/2;
+      const cy = y + nodeHeight/2;
+      const rx = nodeWidth/2;
+      const ry = nodeHeight/4;
+      
+      group.innerHTML += `
+        <ellipse cx="${cx}" cy="${cy - ry/2}" rx="${rx}" ry="${ry}" fill="url(#databaseGradient)" stroke="${color}" stroke-width="2" filter="url(#enhancedShadow)"/>
+        <rect x="${x}" y="${cy - ry/2}" width="${nodeWidth}" height="${ry*2}" fill="url(#databaseGradient)" stroke="${color}" stroke-width="2"/>
+        <ellipse cx="${cx}" cy="${cy + ry*1.5}" rx="${rx}" ry="${ry}" fill="url(#databaseGradient)" stroke="${color}" stroke-width="2" filter="url(#enhancedShadow)"/>
+        <text x="${cx}" y="${cy+6}" font-size="15" font-weight="bold" font-family='Segoe UI, Arial' text-anchor="middle" fill="white" filter="url(#textShadow)" data-label-for="${id}" data-line="${node.line}">
+          ${label}
+        </text>`;
+    } else if (nodeType === 'subroutine') {
+      // Subroutine shape (rectangle with double-lined sides)
+      const cornerRadius = 15;
+      group.innerHTML += `
+        <rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="${cornerRadius}" ry="${cornerRadius}" fill="url(#subroutineGradient)" stroke="${color}" stroke-width="2.5" filter="url(#enhancedShadow)"/>
+        <line x1="${x+10}" y1="${y}" x2="${x+10}" y2="${y+nodeHeight}" stroke="${color}" stroke-width="2.5"/>
+        <line x1="${x+nodeWidth-10}" y1="${y}" x2="${x+nodeWidth-10}" y2="${y+nodeHeight}" stroke="${color}" stroke-width="2.5"/>
+        <text x="${x + nodeWidth/2}" y="${y + nodeHeight/2 + 6}" font-size="15" font-weight="bold" font-family='Segoe UI, Arial' text-anchor="middle" fill="white" filter="url(#textShadow)" data-label-for="${id}" data-line="${node.line}">
           ${label}
         </text>`;
     } else {
@@ -419,47 +464,57 @@ function drawFlow(input, svg, group) {
               rx="${cornerRadius}" ry="${cornerRadius}" 
               fill="white" stroke="white" stroke-width="4" filter="none"/>`;
       
-      // Add actual node with enhanced shadow
+      // Add actual node with enhanced shadow and data attributes
       group.innerHTML += `
         <rect x="${x}" y="${y}" 
               width="${nodeWidth}" height="${nodeHeight}" 
               rx="${cornerRadius}" ry="${cornerRadius}" 
               fill="url(#${nodeType}Gradient)" stroke="${color}" stroke-width="2.5" 
-              filter="url(#enhancedShadow)"/>`;
+              filter="url(#enhancedShadow)" data-node-id="${id}" data-node-type="${nodeType}" data-line="${node.line}" class="diagram-node"/>`;
       
       // Add text with better styling
       group.innerHTML += `
         <text x="${x + nodeWidth/2}" y="${y + nodeHeight/2 + 6}" 
               font-size="15" font-weight="bold" font-family='Segoe UI, Arial' 
-              text-anchor="middle" fill="white" filter="url(#textShadow)">
+              text-anchor="middle" fill="white" filter="url(#textShadow)" data-label-for="${id}" data-line="${node.line}">
           ${label}
         </text>`;
     }
   });
 
   // Draw edges after nodes so arrows render on top
-  edges.forEach(({ from, to, label }) => {
+  edges.forEach(({ from, to, label, line: edgeLine }) => {
     const p1 = nodePos[from];
     const p2 = nodePos[to];
     if (!p1 || !p2) return;
+
+    const isRetry = label && label.toLowerCase().includes('retry');
     const fromLevel = levels[from];
     const toLevel = levels[to];
     let path;
     
-    // Determine node type from id to match with node style
+    // Determine source node type
     let fromType = 'default';
+    let fromNodeType = 'process'; // Store the actual node type
     if (from.toLowerCase().includes('start')) {
       fromType = 'start';
+      fromNodeType = 'start';
     } else if (from.toLowerCase().includes('end')) {
       fromType = 'end';
-    } else if (from.toLowerCase().includes('check') || from.toLowerCase().includes('decision')) {
+      fromNodeType = 'end';
+    } else if (from.toLowerCase().includes('check') || from.toLowerCase().includes('decision') || 
+               (nodes[from] && nodes[from].label && nodes[from].label.includes('?'))) {
       fromType = 'check';
+      fromNodeType = 'decision';
     } else if (from.toLowerCase().includes('input')) {
       fromType = 'input';
+      fromNodeType = 'input';
     } else if (from.toLowerCase().includes('error')) {
       fromType = 'error';
+      fromNodeType = 'error';
     } else {
       fromType = 'process';
+      fromNodeType = 'process';
     }
     
     // Assign different colors to edges based on source node
@@ -489,70 +544,73 @@ function drawFlow(input, svg, group) {
     
     if (toLevel > fromLevel) {
       // Forward flow edge (downward direction)
-      const startX = p1.x + nodeWidth/2;
-      const startY = p1.y + nodeHeight;
+      let startX = p1.x + nodeWidth/2;
+      let startY = p1.y + nodeHeight;
+      
+      // Special handling for decision nodes with yes/no labels
+      if (fromNodeType === 'decision' && label) {
+        const isYes = label.toLowerCase() === 'yes' || label.toLowerCase() === 'true';
+        const isNo = label.toLowerCase() === 'no' || label.toLowerCase() === 'false';
+        
+        if (isYes) {
+          // "Yes" comes from the left side of the diamond
+          startX = p1.x;
+          startY = p1.y + nodeHeight/2;
+        } else if (isNo) {
+          // "No" comes from the right side of the diamond
+          startX = p1.x + nodeWidth;
+          startY = p1.y + nodeHeight/2;
+        }
+      }
+      
       const endX = p2.x + nodeWidth/2;
       const endY = p2.y;
       
-      // Calculate horizontal distance between nodes
-      const xDiff = Math.abs(endX - startX);
-      
-      // Determine connection style based on positions
-      if (xDiff < 10) {
-        // Direct vertical connection (nodes aligned)
-        path = `M${startX},${startY} L${endX},${endY}`;
-      } else {
-        // Manhattan routing with rounded corners
-        const cornerRadius = 15; // Radius for rounded corners
-        const midY = (startY + endY) / 2;
-        
-        // Use proper rounded corners with arc commands
-        if (Math.abs(endY - startY) > nodeHeight * 1.5) {
-          // If there's enough vertical space, use three-segment path with two rounded corners
-          path = `M${startX},${startY} 
-                  L${startX},${midY - cornerRadius}
-                  Q${startX},${midY} ${startX + (endX > startX ? cornerRadius : -cornerRadius)},${midY}
-                  L${endX - (endX > startX ? cornerRadius : -cornerRadius)},${midY}
-                  Q${endX},${midY} ${endX},${midY + cornerRadius}
-                  L${endX},${endY}`;
-        } else {
-          // For closer nodes, use diagonal connector with slight curve
-          const controlPointX = (startX + endX) / 2;
-          const controlPointY = (startY + endY) / 2 + 20;
-          
-          path = `M${startX},${startY} 
-                  Q${controlPointX},${controlPointY} ${endX},${endY}`;
-        }
-      }
+      // Use a smooth cubic bezier curve for all forward edges for a more professional look
+      const midY = startY + (endY - startY) / 2;
+      path = `M ${startX},${startY} C ${startX},${midY} ${endX},${midY} ${endX},${endY}`;
     } else if (toLevel < fromLevel) {
       // Backward flow edge (upward direction)
       color = "#e67e22"; // Orange for backward edges
       marker = "url(#arrowOrange)";
       
-      const startX = p1.x + nodeWidth/2;
-      const startY = p1.y;
+      let startX = p1.x + nodeWidth/2;
+      let startY = p1.y;
+      
+      // Special handling for decision nodes with yes/no labels
+      if (fromNodeType === 'decision' && label) {
+        const isYes = label.toLowerCase() === 'yes' || label.toLowerCase() === 'true';
+        const isNo = label.toLowerCase() === 'no' || label.toLowerCase() === 'false';
+        
+        if (isYes) {
+          // "Yes" comes from the left side of the diamond
+          startX = p1.x;
+          startY = p1.y + nodeHeight/2;
+        } else if (isNo) {
+          // "No" comes from the right side of the diamond
+          startX = p1.x + nodeWidth;
+          startY = p1.y + nodeHeight/2;
+        }
+      }
+      
       const endX = p2.x + nodeWidth/2;
       const endY = p2.y + nodeHeight;
       
       // Special handling for retry edges
       const isRetry = label && label.toLowerCase().includes('retry');
-      const xDiff = Math.abs(endX - startX);
-      
-      // Calculate optimal loop path
-      const margin = 30; // Margin from nodes
-      const loopWidth = Math.max(80, xDiff * 0.6); // Wider loops for distant nodes
       
       if (isRetry) {
-        // Create a more compact retry loop
-        const loopOffsetX = startX > endX ? loopWidth : -loopWidth;
-        
-        // Smooth rounded loop with rounded corners
-        path = `M${startX},${startY}
-                C${startX},${startY - margin * 0.8} ${startX + loopOffsetX * 0.5},${startY - margin * 1.2} ${startX + loopOffsetX},${startY - margin}
-                L${endX + loopOffsetX},${endY + margin}
-                C${endX + loopOffsetX * 0.5},${endY + margin * 1.2} ${endX},${endY + margin * 0.8} ${endX},${endY}`;
+        // Visio-style rectangular connector for retry loops
+        const startX = p1.x + nodeWidth; // Start from the right side of the source node
+        const startY = p1.y + nodeHeight / 2;
+        const endX = p2.x + nodeWidth; // End at the right side of the target node
+        const endY = p2.y + nodeHeight / 2;
+        const offset = 40; // How far the connector extends to the right
+
+        path = `M ${startX},${startY} L ${startX + offset},${startY} L ${startX + offset},${endY} L ${endX},${endY}`;
       } else {
         // Standard back edge with smooth curve
+        const xDiff = Math.abs(endX - startX);
         const loopHeight = Math.min(100, (p1.y - p2.y - nodeHeight) * 0.4);
         const midX = (startX + endX) / 2;
         
@@ -563,8 +621,25 @@ function drawFlow(input, svg, group) {
       }
     } else {
       // Same level connection (horizontal)
-      const startX = p1.x + (p2.x > p1.x ? nodeWidth : 0);
-      const startY = p1.y + nodeHeight/2;
+      let startX = p1.x + (p2.x > p1.x ? nodeWidth : 0);
+      let startY = p1.y + nodeHeight/2;
+      
+      // Special handling for decision nodes with yes/no labels
+      if (fromNodeType === 'decision' && label) {
+        const isYes = label.toLowerCase() === 'yes' || label.toLowerCase() === 'true';
+        const isNo = label.toLowerCase() === 'no' || label.toLowerCase() === 'false';
+        
+        if (isYes) {
+          // "Yes" comes from the left side of the diamond
+          startX = p1.x;
+          startY = p1.y + nodeHeight/2;
+        } else if (isNo) {
+          // "No" comes from the right side of the diamond
+          startX = p1.x + nodeWidth;
+          startY = p1.y + nodeHeight/2;
+        }
+      }
+      
       const endX = p2.x + (p2.x > p1.x ? 0 : nodeWidth);
       const endY = p2.y + nodeHeight/2;
       
@@ -579,63 +654,45 @@ function drawFlow(input, svg, group) {
     // Adjust path to end slightly before node to ensure arrow is visible at junction
     let adjustedPath = path;
     
-    // Draw the background path in light blue
-    group.innerHTML += `<path d="${adjustedPath}" stroke="#90CAF9" stroke-width="2.67" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Draw the background path in light blue (non-interactive)
+  group.innerHTML += `<path d="${adjustedPath}" stroke="#90CAF9" stroke-width="2.67" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     
-    // Draw the main path with bright blue
-    group.innerHTML += `<path class="flow-path" d="${adjustedPath}" stroke="#1976D2" stroke-width="1.33" fill="none" marker-end="${marker}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Draw the main path with bright blue and data attributes for interaction
+  group.innerHTML += `<path class="flow-path diagram-edge" d="${adjustedPath}" stroke="#1976D2" stroke-width="1.33" fill="none" marker-end="${marker}" stroke-linecap="round" stroke-linejoin="round" data-edge-from="${from}" data-edge-to="${to}" data-edge-label="${label || ''}" data-line="${edgeLine || ''}"/>`;
     
     if (label) {
       let lx, ly;
-      if (toLevel > fromLevel) {
-        // For standard downward connections
-        const xDiff = Math.abs(p1.x - p2.x);
-        
-        if (xDiff < 10) {
-          // Vertical connections - center label
-          lx = p1.x + nodeWidth/2;
-          ly = (p1.y + nodeHeight + p2.y)/2;
+      
+      // Calculate the midpoint of the curve for label placement
+      const startX = p1.x + (fromNodeType === 'decision' ? (label.toLowerCase().startsWith('y') ? 0 : nodeWidth) : nodeWidth/2);
+      const startY = p1.y + (fromNodeType === 'decision' ? nodeHeight/2 : nodeHeight);
+      const endX = p2.x + nodeWidth/2;
+      const endY = p2.y;
+
+      // A simple midpoint for a bezier curve isn't trivial, so we approximate
+      lx = (startX + endX) / 2;
+      ly = (startY + endY) / 2;
+
+      // Add an offset for better readability, especially for decision branches
+      if (fromNodeType === 'decision') {
+        if (label.toLowerCase().startsWith('n')) {
+          lx += 20; // Move "No" label further right
         } else {
-          // Manhattan/L-shaped connections
-          const midY = (p1.y + nodeHeight + p2.y) / 2;
-          
-          // Place label on horizontal segment
-          lx = (p1.x + p2.x)/2 + nodeWidth/4;
-          ly = midY;
-          
-          // For diagonal connections
-          if (Math.abs(p2.y - p1.y) < nodeHeight * 2) {
-            // Center label on diagonal
-            lx = (p1.x + p2.x)/2;
-            ly = (p1.y + nodeHeight + p2.y)/2;
-          }
+          lx -= 20; // Move "Yes" label further left
         }
-      } else if (toLevel < fromLevel) {
-        // For backward/upward connections
-        const isRetry = label.toLowerCase().includes('retry');
-        
-        if (isRetry) {
-          // For retry loops, position to the side of the loop
-          const midX = (p1.x + p2.x)/2;
-          const loopOffsetX = p1.x > p2.x ? 50 : -50;
-          
-          lx = midX + loopOffsetX;
-          ly = Math.min(p1.y, p2.y) - 25;
-        } else {
-          // Standard back connection
-          lx = (p1.x + p2.x)/2;
-          ly = Math.min(p1.y, p2.y) - 25;
-        }
-      } else {
-        // Same level connections
-        lx = (p1.x + p2.x)/2;
-        ly = p1.y + nodeHeight/2 - 20;
+        ly -= 15; // Move both labels up a bit
+      } else if (isRetry) {
+        // Position the "retry" label on top of the rectangular connector
+        const startX = p1.x + nodeWidth;
+        const endX = p2.x + nodeWidth;
+        const offset = 40;
+        lx = (startX + startX + offset) / 2 + 10; // Moved right by 10px
+        ly = p1.y + nodeHeight / 2 - 35; // Moved up by 20px
       }
       
       // Add elegant label with rounded background
       // Make wider background for retry labels which are typically longer
-      const isRetry = label && label.toLowerCase().includes('retry');
-      const bgWidth = isRetry ? 100 : Math.max(80, label.length * 7);
+      const bgWidth = isRetry ? 80 : Math.max(80, label.length * 7); // Reduced retry box size
       const bgHeight = 24;
       
       // Add a more elegant label background with gradient
@@ -651,12 +708,12 @@ function drawFlow(input, svg, group) {
           </linearGradient>
         `;
         
-        group.innerHTML += `
-          <rect x="${lx - bgWidth/2}" y="${ly - bgHeight/2}" 
-                width="${bgWidth}" height="${bgHeight}" 
-                rx="12" ry="12" 
-                fill="url(#${uniqueId})" stroke="${color}" stroke-width="1.5"
-                filter="url(#enhancedShadow)"/>`;
+    group.innerHTML += `
+        <rect x="${lx - bgWidth/2}" y="${ly - bgHeight/2}" 
+          width="${bgWidth}" height="${bgHeight}" 
+          rx="12" ry="12" 
+          fill="url(#${uniqueId})" stroke="${color}" stroke-width="1.5"
+          filter="url(#enhancedShadow)" data-label-for-edge-from="${from}" data-label-for-edge-to="${to}" data-line="${edgeLine || ''}"/>`;
       } else {
         // Standard label background
         group.innerHTML += `

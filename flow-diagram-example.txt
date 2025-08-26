@@ -1,0 +1,22 @@
+node start "Start"
+node getUserInput "Get User Input"
+node validateInput "Input Valid?"
+node processData "Process Data"
+node checkResult "Result OK?"
+node showResult "Show Result"
+node showError "Show Error"
+node logDatabase "Log to Database"
+node callSubroutine "Call Subroutine"
+node end "End"
+
+edge start getUserInput
+edge getUserInput validateInput
+edge validateInput processData "Yes"
+edge validateInput showError "No"
+edge processData checkResult
+edge checkResult showResult "Yes"
+edge checkResult showError "No"
+edge showResult logDatabase
+edge showError getUserInput "Retry"
+edge logDatabase callSubroutine
+edge callSubroutine end
