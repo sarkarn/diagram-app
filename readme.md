@@ -99,6 +99,11 @@ npm run dev
 <img width="1783" height="857" alt="image" src="https://github.com/user-attachments/assets/3383d2cd-5a8d-40fd-9ce4-64c605c3733e" />
 
 
+
+<img width="1736" height="862" alt="image" src="https://github.com/user-attachments/assets/1de16b0c-929a-4409-bb19-5a8ae65175a4" />
+
+
+
 ## Tips
 
 * Use dark mode for a more comfortable viewing experience in low-light environments
