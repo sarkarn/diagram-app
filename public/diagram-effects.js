@@ -134,20 +134,20 @@ function enhanceSvgDefs(svg) {
     
     <!-- Sequence Diagram Markers -->
     <marker id="sequenceArrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#4a90e2" stroke-width="1.5"/>
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#4a90e2" stroke-width="0.8"/>
     </marker>
     
     <marker id="sequenceOpenArrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#4a90e2" stroke-width="1.5"/>
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#4a90e2" stroke-width="0.8"/>
     </marker>
     
     <marker id="sequenceDashedArrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#4a90e2" stroke-width="1.5"/>
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#4a90e2" stroke-width="0.8"/>
     </marker>
     
     <!-- Class Diagram Relationship Markers -->
     <marker id="inheritance" markerWidth="10" markerHeight="10" refX="0" refY="5" orient="auto">
-      <path d="M0,0 L0,10 L10,5 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+      <path d="M0,0 L0,10 L10,5 Z" fill="none" stroke="#555" stroke-width="0.4"/>
     </marker>
     
     <marker id="composition" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
@@ -155,11 +155,11 @@ function enhanceSvgDefs(svg) {
     </marker>
     
     <marker id="aggregation" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-      <path d="M10,5 L5,0 L0,5 L5,10 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+      <path d="M10,5 L5,0 L0,5 L5,10 Z" fill="none" stroke="#555" stroke-width="0.4"/>
     </marker>
     
     <marker id="association" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#555" stroke-width="1.5"/>
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#555" stroke-width="0.4"/>
     </marker>
     
     <!-- Path Animations -->
@@ -356,6 +356,189 @@ function updateDiagramTheme(isDark) {
   }
 }
 
+// Create legend for different diagram types
+function createDiagramLegend(diagramType) {
+  // Remove any existing legend
+  const existingLegend = document.getElementById('diagram-legend');
+  if (existingLegend) {
+    existingLegend.remove();
+  }
+  
+  // Create legend container
+  const legend = document.createElement('div');
+  legend.id = 'diagram-legend';
+  legend.className = 'diagram-legend';
+  
+  // Set title and content based on diagram type
+  let title = 'Legend';
+  let content = '';
+  
+  switch (diagramType) {
+    case 'usecase':
+      title = 'Use Case Diagram Legend';
+      content = `
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="25" y2="10" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Association: Actor-UseCase interaction</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="25" y2="10" stroke="#555" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <polygon points="25,10 20,7 20,13" fill="#555"/>
+          </svg></div>
+          <div class="legend-label">Include: Base use case includes another</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="25" y1="10" x2="5" y2="10" stroke="#555" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <polygon points="5,10 10,7 10,13" fill="#555"/>
+          </svg></div>
+          <div class="legend-label">Extend: One use case extends another</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="20" y2="10" stroke="#555" stroke-width="1.5"/>
+            <path d="M20,10 L20,5 L25,10 L20,15 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Generalization: Actor/UseCase inheritance</div>
+        </div>
+      `;
+      break;
+    case 'class':
+      title = 'Class Diagram Legend';
+      content = `
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="20" y2="10" stroke="#555" stroke-width="1.5"/>
+            <path d="M20,10 L20,5 L25,10 L20,15 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Inheritance: Class extends another</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="20" y2="10" stroke="#555" stroke-width="1.5"/>
+            <path d="M25,10 L20,5 L15,10 L20,15 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Aggregation: Class contains references</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="20" y2="10" stroke="#555" stroke-width="1.5"/>
+            <path d="M25,10 L20,5 L15,10 L20,15 Z" fill="#555"/>
+          </svg></div>
+          <div class="legend-label">Composition: Class owns instances</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="25" y2="10" stroke="#555" stroke-width="1.5"/>
+            <polygon points="25,10 20,7 20,13" fill="none" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Association: Class references another</div>
+        </div>
+      `;
+      break;
+    case 'sequence':
+      title = 'Sequence Diagram Legend';
+      content = `
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="25" y2="10" stroke="#555" stroke-width="1.5"/>
+            <polygon points="25,10 20,7 20,13" fill="#555"/>
+          </svg></div>
+          <div class="legend-label">Synchronous Message</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="25" y2="10" stroke="#555" stroke-width="1.5"/>
+            <polygon points="25,10 20,7 20,13" fill="none" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Asynchronous Message</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <line x1="5" y1="10" x2="25" y2="10" stroke="#555" stroke-width="1.5" stroke-dasharray="4,2"/>
+            <polygon points="25,10 20,7 20,13" fill="none" stroke="#555" stroke-width="1.5"/>
+          </svg></div>
+          <div class="legend-label">Return Message</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <rect x="5" y="5" width="20" height="10" fill="#e0e0e0" stroke="#555" stroke-width="1"/>
+          </svg></div>
+          <div class="legend-label">Activation Bar</div>
+        </div>
+      `;
+      break;
+    case 'flow':
+      title = 'Flow Diagram Legend';
+      content = `
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <rect x="5" y="5" width="20" height="10" rx="5" ry="5" fill="#00bfa5" stroke="#007c6e" stroke-width="1"/>
+          </svg></div>
+          <div class="legend-label">Start/End</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <rect x="5" y="5" width="20" height="10" rx="2" ry="2" fill="#fbc02d" stroke="#c49000" stroke-width="1"/>
+          </svg></div>
+          <div class="legend-label">Process</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <polygon points="15,5 25,10 15,15 5,10" fill="#8e24aa" stroke="#5c007a" stroke-width="1"/>
+          </svg></div>
+          <div class="legend-label">Decision</div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-symbol"><svg width="30" height="20" viewBox="0 0 30 20">
+            <rect x="5" y="5" width="20" height="10" rx="2" ry="2" fill="#1e88e5" stroke="#005cb2" stroke-width="1"/>
+          </svg></div>
+          <div class="legend-label">Input/Output</div>
+        </div>
+      `;
+      break;
+    default:
+      return; // Don't create legend for unknown diagram type
+  }
+  
+  // Construct legend HTML
+  legend.innerHTML = `
+    <div class="legend-header">
+      <h3>${title}</h3>
+      <button class="legend-toggle" title="Toggle Legend"><i class="bi bi-x"></i></button>
+    </div>
+    <div class="legend-content">
+      ${content}
+    </div>
+  `;
+  
+  // Add to the diagram pane
+  const diagramPane = document.querySelector('.diagram-pane');
+  if (diagramPane) {
+    diagramPane.appendChild(legend);
+    
+    // Add toggle functionality
+    const toggleBtn = legend.querySelector('.legend-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function() {
+        legend.classList.toggle('collapsed');
+        if (legend.classList.contains('collapsed')) {
+          this.innerHTML = '<i class="bi bi-question-circle"></i>';
+          this.title = 'Show Legend';
+        } else {
+          this.innerHTML = '<i class="bi bi-x"></i>';
+          this.title = 'Hide Legend';
+        }
+      });
+    }
+  }
+  
+  return legend;
+}
+
 // Examples for each diagram type
 const diagramExamples = {
   flow: `node start "Start"
@@ -439,7 +622,41 @@ class Company {
 
 Person <|-- Employee
 Department o-- Employee
-Company *-- Department`
+Company *-- Department`,
+
+  usecase: `actor Customer "Online Shopper"
+actor Admin "Store Administrator"
+actor Payment "Payment System"
+
+system OnlineStore "E-Commerce System"
+  usecase Browse "Browse Products"
+  usecase Search "Search for Products"
+  usecase ViewCart "View Shopping Cart"
+  usecase Checkout "Checkout Process"
+  usecase ManageAccount "Manage User Account"
+  usecase ProcessPayment "Process Payment"
+  usecase ManageProducts "Manage Product Catalog"
+  usecase GenerateReports "Generate Sales Reports"
+end system
+
+Customer -- Browse
+Customer -- Search
+Customer -- ViewCart
+Customer -- Checkout
+Customer -- ManageAccount
+Admin -- ManageProducts
+Admin -- GenerateReports
+Admin --|> Customer
+Checkout -- Payment
+Checkout <.. ProcessPayment : "includes"
+Search <-- Browse : "extends"
+ViewCart <.. Checkout : "includes"
+
+note: Use Case Diagram Legend
+note: -- : Association (interaction between actor and use case)
+note: <.. : Include relationship (base use case includes another)
+note: <-- : Extend relationship (one use case extends another)
+note: --|> : Generalization/Inheritance (one actor inherits from another)`
 };
 
 // Create an "Examples" dropdown in the toolbar
@@ -577,6 +794,169 @@ function addExamplesStyles() {
       background-color: #444;
       color: #f0f0f0;
       border-color: #666;
+    }
+    
+    /* Diagram Legend Styles */
+    .diagram-legend {
+      position: absolute;
+      bottom: 60px;
+      right: 15px;
+      width: 250px;
+      background-color: rgba(255, 255, 255, 0.95);
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      z-index: 100;
+      transition: all 0.3s ease;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .dark-theme .diagram-legend {
+      background-color: rgba(45, 45, 45, 0.95);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+      color: #f0f0f0;
+    }
+    
+    .legend-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .dark-theme .legend-header {
+      border-bottom: 1px solid #444;
+    }
+    
+    .legend-header h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    
+    .legend-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #666;
+      padding: 2px 6px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .dark-theme .legend-toggle {
+      color: #aaa;
+    }
+    
+    .legend-toggle:hover {
+      background-color: #f0f0f0;
+    }
+    
+    .dark-theme .legend-toggle:hover {
+      background-color: #444;
+    }
+    
+    .legend-content {
+      padding: 10px;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    
+    .legend-symbol {
+      flex: 0 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .legend-label {
+      flex: 1;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    
+    .diagram-legend.collapsed {
+      width: 40px;
+      height: 40px;
+      overflow: hidden;
+      border-radius: 50%;
+    }
+    
+    .diagram-legend.collapsed .legend-header h3,
+    .diagram-legend.collapsed .legend-content {
+      display: none;
+    }
+    
+    .diagram-legend.collapsed .legend-header {
+      border: none;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 0;
+    }
+    
+    .diagram-legend.collapsed .legend-toggle {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* Highlight styles for interactive elements */
+    .highlight-node {
+      stroke-width: 2.5;
+      filter: url(#glow);
+    }
+    
+    .highlight-edge {
+      stroke-width: 2.5;
+      filter: url(#glow);
+    }
+    
+    /* Tooltip styles */
+    .tooltip {
+      position: absolute;
+      background-color: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 1000;
+    }
+    
+    .tooltip.visible {
+      opacity: 1;
+    }
+    
+    /* Legend Button in diagram controls */
+    .legend-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      background-color: white;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+    
+    .dark-theme .legend-button {
+      background-color: #444;
+      border-color: #666;
+      color: #f0f0f0;
     }
   `;
   
@@ -721,6 +1101,40 @@ function initEnhancedDiagram() {
   createExamplesDropdown();
   addExamplesStyles();
   
+  // Create legend button in zoom controls
+  const zoomControls = document.querySelector('.zoom-controls');
+  if (zoomControls && !document.getElementById('legendBtn')) {
+    const legendBtn = document.createElement('button');
+    legendBtn.id = 'legendBtn';
+    legendBtn.innerHTML = '<i class="bi bi-info-circle"></i>';
+    legendBtn.title = 'Toggle Legend';
+    legendBtn.addEventListener('click', function() {
+      const diagramType = document.getElementById('diagramType').value;
+      const existingLegend = document.getElementById('diagram-legend');
+      
+      if (existingLegend) {
+        existingLegend.classList.toggle('collapsed');
+        if (existingLegend.classList.contains('collapsed')) {
+          existingLegend.querySelector('.legend-toggle').innerHTML = '<i class="bi bi-question-circle"></i>';
+          existingLegend.querySelector('.legend-toggle').title = 'Show Legend';
+        } else {
+          existingLegend.querySelector('.legend-toggle').innerHTML = '<i class="bi bi-x"></i>';
+          existingLegend.querySelector('.legend-toggle').title = 'Hide Legend';
+        }
+      } else {
+        createDiagramLegend(diagramType);
+      }
+    });
+    
+    // Insert before download button
+    const downloadBtn = zoomControls.querySelector('#downloadBtn');
+    if (downloadBtn) {
+      zoomControls.insertBefore(legendBtn, downloadBtn);
+    } else {
+      zoomControls.appendChild(legendBtn);
+    }
+  }
+  
   // Set up event handlers
   const drawButton = document.getElementById('drawButton');
   if (drawButton) {
@@ -732,9 +1146,18 @@ function initEnhancedDiagram() {
       // Apply enhanced effects
       setTimeout(() => {
         try {
+          const diagramType = document.getElementById('diagramType').value;
           applyPlantUMLStyling(svg);
           enhancePathEffects(svg);
           animateDiagram(svg);
+          
+          // Create or update legend based on diagram type
+          createDiagramLegend(diagramType);
+          
+          // Add interactivity to diagram elements
+          if (window.enhanceDiagramInteractivity) {
+            window.enhanceDiagramInteractivity(svg);
+          }
         } catch (err) {
           console.error("Error applying enhanced styling:", err);
           // Make sure we don't block the UI due to errors
@@ -742,6 +1165,17 @@ function initEnhancedDiagram() {
         }
       }, 100);
     };
+  }
+  
+  // Add diagram type change event to update legend
+  const diagramTypeSelect = document.getElementById('diagramType');
+  if (diagramTypeSelect) {
+    diagramTypeSelect.addEventListener('change', function() {
+      const existingLegend = document.getElementById('diagram-legend');
+      if (existingLegend) {
+        existingLegend.remove();
+      }
+    });
   }
 }
   

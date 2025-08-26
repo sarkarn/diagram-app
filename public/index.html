@@ -32,10 +32,10 @@
           <option value="class">Class Diagram</option>
           <option value="sequence">Sequence Diagram</option>
           <option value="flow">Flow Diagram</option>
+          <option value="usecase">Use Case Diagram</option>
         </select>
       </div>
       
-      <button id="exampleBtn" class="secondary"><i class="bi bi-lightning"></i> Load Example</button>
       <button id="loadFileBtn" class="secondary"><i class="bi bi-file-earmark-text"></i> Load From File</button>
     </div>
     
@@ -715,78 +715,6 @@
       }
     });
     
-    // Load examples - uses either existing button or enhanced example dropdown
-    document.getElementById('exampleBtn').addEventListener('click', function() {
-      const type = document.getElementById('diagramType').value;
-      let example = '';
-      
-      // Check if enhanced examples exist first
-      if (window.diagramExamples && window.diagramExamples[type]) {
-        example = window.diagramExamples[type];
-      } else {
-        // Fall back to basic examples
-        if (type === 'flow') {
-          example = `node start "Start"
-node input "Get User Input"
-node check "Input Valid?"
-node process "Process Data"
-node error "Show Error"
-node end "End"
-
-edge start input
-edge input check
-edge check process "yes"
-edge check error "no"
-edge process end
-edge error input "retry"`;
-        } else if (type === 'sequence') {
-          example = `participant User
-participant System
-participant Database
-
-User -> System: Login request
-System -> Database: Validate credentials
-Database -> System: Return result
-System -> User: Authentication response`;
-        } else if (type === 'class') {
-          example = `class Person {
-  -name: String
-  -age: int
-  +getName(): String
-  +setName(name: String): void
-  +getAge(): int
-  +setAge(age: int): void
-}
-
-class Student extends Person {
-  -studentId: String
-  +getStudentId(): String
-  +setStudentId(id: String): void
-}`;
-        }
-      }
-      
-      document.getElementById('input').value = example;
-      
-      // Trigger the draw function
-      console.log("Example loaded, calling draw function");
-      showLoading(true);
-      setTimeout(() => {
-        try {
-          if (window.draw) {
-            window.draw();
-          } else {
-            showError("Draw function not found after loading example!");
-          }
-        } catch (err) {
-          console.error("Error drawing example:", err);
-          showError("Error drawing example: " + err.message);
-        } finally {
-          // Always ensure loading indicator is hidden
-          showLoading(false);
-        }
-      }, 100);
-    });
   </script>
 </body>
 </html>
