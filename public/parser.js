@@ -42,26 +42,26 @@ window.draw = function() {
       <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
         <feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#000" flood-opacity="0.6"/>
       </filter>
-      <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
-      <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrowGreen" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
-      <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrowBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
-      <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrowPurple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
-      <marker id="arrowYellow" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrowYellow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
-      <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrowRed" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
-      <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10 Z" fill="#1976D2" stroke="black" stroke-width="0.5"/>
+      <marker id="arrowOrange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6 Z" fill="#1976D2" stroke="black" stroke-width="0.2"/>
       </marker>
     `;
     svg.insertBefore(defs, svg.firstChild);
@@ -77,6 +77,9 @@ window.draw = function() {
   } else if (type === 'class') {
     console.log("Drawing class diagram");
     drawClass(input, svg, group);
+  } else if (type === 'usecase') {
+    console.log("Drawing use case diagram");
+    drawUseCase(input, svg, group);
   } else {
     console.error("Unknown diagram type:", type);
   }
@@ -655,10 +658,10 @@ function drawFlow(input, svg, group) {
     let adjustedPath = path;
     
   // Draw the background path in light blue (non-interactive)
-  group.innerHTML += `<path d="${adjustedPath}" stroke="#90CAF9" stroke-width="2.67" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  group.innerHTML += `<path d="${adjustedPath}" stroke="#90CAF9" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     
   // Draw the main path with bright blue and data attributes for interaction
-  group.innerHTML += `<path class="flow-path diagram-edge" d="${adjustedPath}" stroke="#1976D2" stroke-width="1.33" fill="none" marker-end="${marker}" stroke-linecap="round" stroke-linejoin="round" data-edge-from="${from}" data-edge-to="${to}" data-edge-label="${label || ''}" data-line="${edgeLine || ''}"/>`;
+  group.innerHTML += `<path class="flow-path diagram-edge" d="${adjustedPath}" stroke="#1976D2" stroke-width="0.8" fill="none" marker-end="${marker}" stroke-linecap="round" stroke-linejoin="round" data-edge-from="${from}" data-edge-to="${to}" data-edge-label="${label || ''}" data-line="${edgeLine || ''}"/>`;
     
     if (label) {
       let lx, ly;
@@ -959,7 +962,7 @@ function drawSequence(input, svg, group) {
     const strokeStyle = isDashed ? 'stroke-dasharray="5,3"' : '';
     group.innerHTML += `
       <path d="${arrowPath}" 
-            stroke="#333" stroke-width="1.33" 
+            stroke="#333" stroke-width="0.8" 
             fill="none" ${strokeStyle}/>
     `;
     
@@ -970,7 +973,7 @@ function drawSequence(input, svg, group) {
       const direction = isSelfMessage ? -1 : (x2 > x1 ? -1 : 1);
       group.innerHTML += `
         <path d="M${arrowTip},${y - 5} L${arrowTip + (10 * direction)},${y} L${arrowTip},${y + 5}" 
-              stroke="#333" stroke-width="1.33" fill="none"/>
+              stroke="#333" stroke-width="1.06" fill="none"/>
       `;
     } else {
       // Filled arrowhead for sync messages
@@ -1028,7 +1031,7 @@ function drawSequence(input, svg, group) {
                L${noteX + noteWidth - 10},${currentY + 10} 
                L${noteX + noteWidth},${currentY + 10}" 
             fill="none" 
-            stroke="#ffa000" stroke-width="1"/>
+            stroke="#ffa000" stroke-width="1.5"/>
       <text x="${noteX + 10}" y="${currentY + 25}" 
             font-size="12" font-family='Segoe UI, Arial' 
             fill="#5d4037">${text}</text>
@@ -1067,17 +1070,17 @@ function drawClass(input, svg, group) {
           <feMergeNode in="SourceGraphic"/> 
         </feMerge>
       </filter>
-      <marker id="inheritance" markerWidth="10" markerHeight="10" refX="0" refY="5" orient="auto">
-        <path d="M0,0 L0,10 L10,5 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+      <marker id="inheritance" markerWidth="12" markerHeight="8" refX="0" refY="4" orient="auto">
+        <path d="M0,0 L0,8 L8,4 Z" fill="none" stroke="#555" stroke-width="0.4"/>
       </marker>
-      <marker id="composition" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M10,5 L5,0 L0,5 L5,10 Z" fill="#555"/>
+      <marker id="composition" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M8,4 L4,0 L0,4 L4,8 Z" fill="#555" stroke="#555" stroke-width="0.4"/>
       </marker>
-      <marker id="aggregation" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto">
-        <path d="M10,5 L5,0 L0,5 L5,10 Z" fill="white" stroke="#555" stroke-width="1.5"/>
+      <marker id="aggregation" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M8,4 L4,0 L0,4 L4,8 Z" fill="none" stroke="#555" stroke-width="0.4"/>
       </marker>
-      <marker id="association" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
-        <path d="M0,0 L10,5 L0,10" fill="none" stroke="#555" stroke-width="1.5"/>
+      <marker id="association" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8" fill="none" stroke="#555" stroke-width="0.4"/>
       </marker>
     `;
   }
@@ -1449,13 +1452,13 @@ function drawClass(input, svg, group) {
     
     // Style based on relationship type
     let markerEnd = '';
-    let strokeStyle = 'stroke="#555" stroke-width="1.5"';
+    let strokeStyle = 'stroke="#555" stroke-width="0.7"';
     
     if (type === 'inheritance') {
       markerEnd = 'marker-end="url(#inheritance)"';
     } else if (type === 'implementation') {
       markerEnd = 'marker-end="url(#inheritance)"';
-      strokeStyle = 'stroke="#555" stroke-width="1.5" stroke-dasharray="4,3"';
+      strokeStyle = 'stroke="#555" stroke-width="0.7" stroke-dasharray="4,3"';
     } else if (type === 'composition') {
       markerEnd = 'marker-end="url(#composition)"';
     } else if (type === 'aggregation') {
@@ -1464,7 +1467,459 @@ function drawClass(input, svg, group) {
       markerEnd = 'marker-end="url(#association)"';
     } else if (type === 'dashed') {
       markerEnd = 'marker-end="url(#association)"';
-      strokeStyle = 'stroke="#555" stroke-width="1.5" stroke-dasharray="4,3"';
+      strokeStyle = 'stroke="#555" stroke-width="0.7" stroke-dasharray="4,3"';
+    }
+    
+    // Draw relationship line
+    group.innerHTML += `
+      <path d="M${x1},${y1} L${x2},${y2}" 
+            fill="none" ${strokeStyle} ${markerEnd}/>
+    `;
+    
+    // Draw label if present
+    if ( label) {
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      
+      group.innerHTML += `
+        <rect x="${midX - 40}" y="${midY - 15}" 
+              width="80" height="20" 
+              fill="white" opacity="0.8" rx="3" ry="3"/>
+        <text x="${midX}" y="${midY + 5}" 
+              font-size="12" text-anchor="middle" 
+              fill="#333">${label}</text>
+      `;
+    }
+  });
+}
+
+// USE CASE DIAGRAM
+function drawUseCase(input, svg, group) {
+  console.log("drawUseCase function called");
+  console.log("Input:", input);
+  
+  // Add use case diagram specific gradients and styles if not already present
+  if (!svg.querySelector('#useCaseGradient')) {
+    const defs = svg.querySelector('defs#diagramDefs');
+    defs.innerHTML += `
+      <linearGradient id="useCaseGradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e3f2fd"/>
+        <stop offset="100%" stop-color="#90caf9"/>
+      </linearGradient>
+      <linearGradient id="actorGradientUC" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fff9c4"/>
+        <stop offset="100%" stop-color="#ffd54f"/>
+      </linearGradient>
+      <linearGradient id="systemGradient" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f5f5f5"/>
+        <stop offset="100%" stop-color="#e0e0e0"/>
+      </linearGradient>
+      <linearGradient id="noteGradientUC" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e8f5e9"/>
+        <stop offset="100%" stop-color="#a5d6a7"/>
+      </linearGradient>
+      
+      <filter id="useCaseShadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="1.5" result="blur"/>
+        <feOffset in="blur" dx="1" dy="1" result="offsetBlur"/>
+        <feFlood flood-color="#000000" flood-opacity="0.2" result="offsetColor"/>
+        <feComposite in="offsetColor" in2="offsetBlur" operator="in" result="offsetBlur"/>
+        <feMerge> 
+          <feMergeNode in="offsetBlur"/>
+          <feMergeNode in="SourceGraphic"/> 
+        </feMerge>
+      </filter>
+      
+      <marker id="ucInheritance" markerWidth="12" markerHeight="8" refX="0" refY="4" orient="auto">
+        <path d="M0,0 L0,8 L8,4 Z" fill="none" stroke="#555" stroke-width="0.8"/>
+      </marker>
+      
+      <marker id="ucInclude" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8" fill="none" stroke="#555" stroke-width="0.8"/>
+      </marker>
+      
+      <marker id="ucExtend" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8" fill="none" stroke="#555" stroke-width="0.8"/>
+      </marker>
+    `;
+  }
+
+  // Parse the use case diagram elements
+  const actors = [];
+  const useCases = [];
+  const systems = [];
+  const relationships = [];
+  const notes = [];
+  
+  // Variables to track the current system being defined
+  let currentSystem = null;
+  let systemUseCases = [];
+  
+  const lines = input.trim().split('\n');
+  
+  // First pass: Identify all elements
+  lines.forEach((line, lineIndex) => {
+    line = line.trim();
+    
+    // Skip empty lines
+    if (!line) return;
+    
+    // Actor definition: actor ID "Label"
+    const actorMatch = line.match(/^actor\s+(\w+)(?:\s+"([^"]+)")?/i);
+    if (actorMatch) {
+      const [, id, label] = actorMatch;
+      actors.push({
+        id,
+        label: label || id,
+        x: 0, // Will be set in layout phase
+        y: 0
+      });
+      return;
+    }
+    
+    // System definition start: system ID "Label"
+    const systemStartMatch = line.match(/^system\s+(\w+)(?:\s+"([^"]+)")?/i);
+    if (systemStartMatch) {
+      const [, id, label] = systemStartMatch;
+      currentSystem = {
+        id,
+        label: label || id,
+        useCases: [],
+        x: 0, // Will be set in layout phase
+        y: 0,
+        width: 0,
+        height: 0
+      };
+      systems.push(currentSystem);
+      return;
+    }
+    
+    // System definition end: end system
+    if (line.match(/^end\s+system$/i)) {
+      currentSystem = null;
+      return;
+    }
+    
+    // Use case definition: usecase ID "Label"
+    const useCaseMatch = line.match(/^\s*usecase\s+(\w+)(?:\s+"([^"]+)")?/i);
+    if (useCaseMatch) {
+      const [, id, label] = useCaseMatch;
+      const useCase = {
+        id,
+        label: label || id,
+        system: currentSystem ? currentSystem.id : null,
+        x: 0, // Will be set in layout phase
+        y: 0
+      };
+      
+      useCases.push(useCase);
+      
+      // Add to current system if defined
+      if (currentSystem) {
+        currentSystem.useCases.push(id);
+      }
+      
+      return;
+    }
+    
+    // Note definition: note: Text
+    const noteMatch = line.match(/^note(?:\s*:\s*|\s+)(.+)$/i);
+    if (noteMatch) {
+      const [, text] = noteMatch;
+      notes.push({
+        text,
+        x: 0, // Will be set in layout phase
+        y: 0
+      });
+      return;
+    }
+    
+    // Relationships
+    
+    // 1. Basic association: Actor -- UseCase
+    const associationMatch = line.match(/^(\w+)\s+--\s+(\w+)$/i);
+    if (associationMatch) {
+      const [, from, to] = associationMatch;
+      relationships.push({
+        from,
+        to,
+        type: 'association'
+      });
+      return;
+    }
+    
+    // 2. Inheritance: Actor --|> Actor
+    const inheritanceMatch = line.match(/^(\w+)\s+--\|>\s+(\w+)$/i);
+    if (inheritanceMatch) {
+      const [, from, to] = inheritanceMatch;
+      relationships.push({
+        from,
+        to,
+        type: 'inheritance'
+      });
+      return;
+    }
+    
+    // 3. Include relationship: UseCase <.. UseCase : "includes"
+    const includeMatch = line.match(/^(\w+)\s+<\.\.\s+(\w+)(?:\s*:\s*"([^"]+)")?$/i);
+    if (includeMatch) {
+      const [, from, to, label] = includeMatch;
+      relationships.push({
+        from,
+        to,
+        type: 'include',
+        label: label || 'includes'
+      });
+      return;
+    }
+    
+    // 4. Extend relationship: UseCase <-- UseCase : "extends"
+    const extendMatch = line.match(/^(\w+)\s+<--\s+(\w+)(?:\s*:\s*"([^"]+)")?$/i);
+    if (extendMatch) {
+      const [, from, to, label] = extendMatch;
+      relationships.push({
+        from,
+        to,
+        type: 'extend',
+        label: label || 'extends'
+      });
+      return;
+    }
+  });
+  
+  // Perform layout
+  
+  // Set positions for actors on the left side
+  const actorWidth = 60;
+  const actorHeight = 100;
+  const actorSpacing = 120;
+  
+  actors.forEach((actor, index) => {
+    actor.x = 100;
+    actor.y = 100 + index * actorSpacing;
+  });
+  
+  // Set positions for systems and their use cases
+  const systemX = 300;
+  const systemY = 80;
+  const systemSpacing = 100;
+  const useCaseWidth = 140;
+  const useCaseHeight = 60;
+  const useCaseSpacing = 90;
+  
+  let currentSystemY = systemY;
+  
+  systems.forEach(system => {
+    // Calculate system size based on use cases
+    const useCaseCount = system.useCases.length;
+    const minSystemWidth = 300;
+    const minSystemHeight = 200;
+    
+    // Calculate rows and columns for use cases (simple grid layout)
+    const maxUseCasesPerRow = 2;
+    const rows = Math.ceil(useCaseCount / maxUseCasesPerRow);
+    const cols = Math.min(useCaseCount, maxUseCasesPerRow);
+    
+    system.width = Math.max(minSystemWidth, cols * useCaseWidth + (cols - 1) * 40 + 80);
+    system.height = Math.max(minSystemHeight, rows * useCaseHeight + (rows - 1) * 40 + 100);
+    
+    system.x = systemX;
+    system.y = currentSystemY;
+    
+    // Position use cases inside the system
+    const systemUseCases = useCases.filter(uc => uc.system === system.id);
+    systemUseCases.forEach((useCase, index) => {
+      const row = Math.floor(index / maxUseCasesPerRow);
+      const col = index % maxUseCasesPerRow;
+      
+      useCase.x = system.x + 60 + col * (useCaseWidth + 40);
+      useCase.y = system.y + 80 + row * (useCaseHeight + 40);
+    });
+    
+    currentSystemY += system.height + systemSpacing;
+  });
+  
+  // Position standalone use cases (not in any system)
+  const standaloneUseCases = useCases.filter(uc => !uc.system);
+  standaloneUseCases.forEach((useCase, index) => {
+    useCase.x = systemX + 80;
+    useCase.y = currentSystemY + index * useCaseSpacing;
+  });
+  
+  // Position notes at the bottom
+  const noteY = Math.max(
+    currentSystemY + standaloneUseCases.length * useCaseSpacing,
+    actors.length > 0 ? actors[actors.length - 1].y + actorHeight + 60 : 0
+  ) + 40;
+  
+  notes.forEach((note, index) => {
+    note.x = 100 + index * 260;
+    note.y = noteY;
+  });
+  
+  // Draw all elements
+  
+  // Draw systems (containers)
+  systems.forEach(system => {
+    // Draw system rectangle
+    group.innerHTML += `
+      <rect x="${system.x}" y="${system.y}" 
+            width="${system.width}" height="${system.height}" 
+            fill="url(#systemGradient)" 
+            stroke="#9e9e9e" stroke-width="1.5" 
+            rx="10" ry="10" 
+            filter="url(#useCaseShadow)"/>
+      
+      <text x="${system.x + system.width/2}" y="${system.y + 30}" 
+            font-size="16" font-weight="bold" 
+            text-anchor="middle" fill="#333">${system.label}</text>
+    `;
+  });
+  
+  // Draw use cases (ellipses)
+  useCases.forEach(useCase => {
+    // Draw use case ellipse
+    group.innerHTML += `
+      <ellipse cx="${useCase.x + useCaseWidth/2}" cy="${useCase.y + useCaseHeight/2}" 
+              rx="${useCaseWidth/2}" ry="${useCaseHeight/2}" 
+              fill="url(#useCaseGradient)" 
+              stroke="#1976d2" stroke-width="1.5" 
+              filter="url(#useCaseShadow)"/>
+      
+      <text x="${useCase.x + useCaseWidth/2}" y="${useCase.y + useCaseHeight/2 + 5}" 
+            font-size="14" 
+            text-anchor="middle" fill="#333">${useCase.label}</text>
+    `;
+  });
+  
+  // Draw actors (stick figures)
+  actors.forEach(actor => {
+    const cx = actor.x + actorWidth/2;
+    const headRadius = 15;
+    const bodyLength = 30;
+    const legLength = 25;
+    const armLength = 20;
+    
+    // Head position
+    const headY = actor.y + headRadius + 5;
+    
+    // Body position
+    const bodyTopY = headY + headRadius;
+    const bodyBottomY = bodyTopY + bodyLength;
+    
+    // Arms position
+    const armsY = bodyTopY + bodyLength * 0.3;
+    
+    // Legs position
+    const legsTopY = bodyBottomY;
+    const legsBottomY = legsTopY + legLength;
+    
+    // Draw stick figure
+    group.innerHTML += `
+      <!-- Actor background -->
+      <rect x="${actor.x}" y="${actor.y}" 
+            width="${actorWidth}" height="${actorHeight}" 
+            fill="none" stroke="none"/>
+      
+      <!-- Head -->
+      <circle cx="${cx}" cy="${headY}" r="${headRadius}" 
+              fill="url(#actorGradientUC)" stroke="#ffa000" stroke-width="1.5" 
+              filter="url(#useCaseShadow)"/>
+      
+      <!-- Body -->
+      <line x1="${cx}" y1="${bodyTopY}" 
+            x2="${cx}" y2="${bodyBottomY}" 
+            stroke="#333" stroke-width="1.5"/>
+      
+      <!-- Arms -->
+      <line x1="${cx - armLength}" y1="${armsY}" 
+            x2="${cx + armLength}" y2="${armsY}" 
+            stroke="#333" stroke-width="1.5"/>
+      
+      <!-- Legs -->
+      <line x1="${cx}" y1="${legsTopY}" 
+            x2="${cx - armLength}" y2="${legsBottomY}" 
+            stroke="#333" stroke-width="1.5"/>
+      <line x1="${cx}" y1="${legsTopY}" 
+            x2="${cx + armLength}" y2="${legsBottomY}" 
+            stroke="#333" stroke-width="1.5"/>
+      
+      <!-- Label -->
+      <text x="${cx}" y="${actor.y + actorHeight - 5}" 
+            font-size="14" font-weight="bold" 
+            text-anchor="middle" fill="#333">${actor.label}</text>
+    `;
+  });
+  
+  // Draw relationships
+  relationships.forEach(rel => {
+    const { from, to, type, label } = rel;
+    
+    // Find source and target elements
+    const sourceActor = actors.find(a => a.id === from);
+    const sourceUseCase = useCases.find(uc => uc.id === from);
+    const targetActor = actors.find(a => a.id === to);
+    const targetUseCase = useCases.find(uc => uc.id === to);
+    
+    // Skip if either source or target not found
+    if ((!sourceActor && !sourceUseCase) || (!targetActor && !targetUseCase)) return;
+    
+    // Calculate connection points
+    let x1, y1, x2, y2;
+    
+    if (sourceActor) {
+      x1 = sourceActor.x + actorWidth/2;
+      y1 = sourceActor.y + actorHeight/2;
+    } else {
+      x1 = sourceUseCase.x + useCaseWidth/2;
+      y1 = sourceUseCase.y + useCaseHeight/2;
+    }
+    
+    if (targetActor) {
+      x2 = targetActor.x + actorWidth/2;
+      y2 = targetActor.y + actorHeight/2;
+    } else {
+      x2 = targetUseCase.x + useCaseWidth/2;
+      y2 = targetUseCase.y + useCaseHeight/2;
+    }
+    
+    // Adjust connection points for ellipses and rectangles
+    if (sourceUseCase) {
+      // Adjust source point (ellipse)
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      const rx = useCaseWidth/2;
+      const ry = useCaseHeight/2;
+      const px = rx * Math.cos(angle);
+      const py = ry * Math.sin(angle);
+      x1 = x1 + px;
+      y1 = y1 + py;
+    }
+    
+    if (targetUseCase) {
+      // Adjust target point (ellipse)
+      const angle = Math.atan2(y1 - y2, x1 - x2);
+      const rx = useCaseWidth/2;
+      const ry = useCaseHeight/2;
+      const px = rx * Math.cos(angle);
+      const py = ry * Math.sin(angle);
+      x2 = x2 + px;
+      y2 = y2 + py;
+    }
+    
+    // Style relationship line based on type
+    let strokeStyle = 'stroke="#333" stroke-width="0.8"';
+    let markerEnd = '';
+    
+    if (type === 'association') {
+      // Plain solid line
+    } else if (type === 'inheritance') {
+      markerEnd = 'marker-end="url(#ucInheritance)"';
+    } else if (type === 'include') {
+      strokeStyle = 'stroke="#333" stroke-width="0.8" stroke-dasharray="4,3"';
+      markerEnd = 'marker-end="url(#ucInclude)"';
+    } else if (type === 'extend') {
+      strokeStyle = 'stroke="#333" stroke-width="0.8" stroke-dasharray="4,3"';
+      markerEnd = 'marker-end="url(#ucExtend)"';
     }
     
     // Draw relationship line
@@ -1477,14 +1932,76 @@ function drawClass(input, svg, group) {
     if (label) {
       const midX = (x1 + x2) / 2;
       const midY = (y1 + y2) / 2;
+      const labelWidth = label.length * 7 + 10;
       
       group.innerHTML += `
-        <rect x="${midX - 40}" y="${midY - 15}" 
-              width="80" height="20" 
+        <rect x="${midX - labelWidth/2}" y="${midY - 15}" 
+              width="${labelWidth}" height="20" 
               fill="white" opacity="0.8" rx="3" ry="3"/>
         <text x="${midX}" y="${midY + 5}" 
               font-size="12" text-anchor="middle" 
               fill="#333">${label}</text>
+      `;
+    }
+  });
+  
+  // Draw notes (at the bottom)
+  notes.forEach(note => {
+    const noteWidth = 220;
+    const noteHeight = note.text.length > 30 ? 80 : 40;
+    
+    // Draw note rectangle with folded corner
+    group.innerHTML += `
+      <path d="M${note.x},${note.y} 
+               L${note.x + noteWidth - 15},${note.y} 
+               L${note.x + noteWidth},${note.y + 15} 
+               L${note.x + noteWidth},${note.y + noteHeight} 
+               L${note.x},${note.y + noteHeight} Z" 
+            fill="url(#noteGradientUC)" 
+            stroke="#66bb6a" stroke-width="1.5" 
+            filter="url(#useCaseShadow)"/>
+      
+      <path d="M${note.x + noteWidth - 15},${note.y} 
+               L${note.x + noteWidth - 15},${note.y + 15} 
+               L${note.x + noteWidth},${note.y + 15}" 
+            fill="none" 
+            stroke="#66bb6a" stroke-width="1.5"/>
+    `;
+    
+    // Split text into multiple lines if needed
+    if (note.text.length > 30) {
+      // Simple word-wrap algorithm
+      const words = note.text.split(' ');
+      let lines = [];
+      let currentLine = '';
+      
+      words.forEach(word => {
+        if ((currentLine + word).length > 28) {
+          lines.push(currentLine);
+          currentLine = word + ' ';
+        } else {
+          currentLine += word + ' ';
+        }
+      });
+      
+      if (currentLine) {
+        lines.push(currentLine);
+      }
+      
+      // Draw each line
+      lines.forEach((line, index) => {
+        group.innerHTML += `
+          <text x="${note.x + 10}" y="${note.y + 25 + index * 20}" 
+                font-size="12" 
+                text-anchor="start" fill="#333">${line.trim()}</text>
+        `;
+      });
+    } else {
+      // Single line text
+      group.innerHTML += `
+        <text x="${note.x + 10}" y="${note.y + 25}" 
+              font-size="12" 
+              text-anchor="start" fill="#333">${note.text}</text>
       `;
     }
   });

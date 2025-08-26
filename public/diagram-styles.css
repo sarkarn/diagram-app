@@ -504,20 +504,20 @@ svg:hover {
   visibility: visible !important;
   opacity: 1 !important;
   stroke: #1976D2 !important; /* Force bright blue color */
-  stroke-width: 1.33px !important;
+  stroke-width: 0.8px !important;
   stroke-linejoin: round !important;
   stroke-linecap: round !important;
 }
 
 .flow-path:hover {
-  stroke-width: 2px !important; 
+  stroke-width: 1.5px !important; 
   stroke: #2196F3 !important; /* Lighter blue on hover */
 }
 
 /* Enhance vertical connection visibility */
 svg path:not(.flow-path) {
   stroke: #90CAF9 !important; /* Light blue background */
-  stroke-width: 4px !important;
+  stroke-width: 1.5px !important;
   opacity: 1 !important; /* Full opacity */
 }
 
@@ -528,10 +528,10 @@ svg path:not(.flow-path) {
 
 /* Enhance marker visibility - smaller arrows with clean styling */
 marker path {
-  fill: #1976D2 !important; /* Same blue as the lines */
-  stroke: black !important;
+  fill: none !important; /* Remove backgrounds */
+  stroke: #1976D2 !important; /* Same blue as the lines */
   stroke-width: 0.5px !important;
-  fill-opacity: 1 !important;
+  fill-opacity: 0 !important;
 }
 
 /* Styles for different node types */

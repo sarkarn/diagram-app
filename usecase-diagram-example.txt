@@ -1,0 +1,24 @@
+actor User "System User"
+actor Admin "Administrator"
+
+system OnlineStore "E-Commerce System"
+  usecase Login "Login to System"
+  usecase Browse "Browse Products"
+  usecase Search "Search Products"
+  usecase ViewCart "View Shopping Cart"
+  usecase Checkout "Checkout and Pay"
+  usecase ManageProducts "Manage Product Catalog"
+  usecase ManageUsers "Manage User Accounts"
+end system
+
+User -- Login
+User -- Browse
+User -- Search
+User -- ViewCart
+User -- Checkout
+Admin -- ManageProducts
+Admin -- ManageUsers
+Admin --|> User
+
+Checkout <.. ViewCart : "includes"
+Browse <-- Search : "extends"
