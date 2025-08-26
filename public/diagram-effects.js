@@ -204,7 +204,7 @@ function enhanceSvgDefs(svg) {
   `;
   
   svg.appendChild(defs);
-}
+// ...existing code...
 
 // Add subtle animations to diagram elements
 function animateDiagram(svg) {
@@ -744,6 +744,103 @@ function initEnhancedDiagram() {
     };
   }
 }
+  
+  // Tooltip logic
+  function createDiagramTooltip() {
+    let tooltip = document.getElementById('diagramTooltip');
+    if (!tooltip) {
+      tooltip = document.createElement('div');
+      tooltip.id = 'diagramTooltip';
+      tooltip.className = 'tooltip';
+      document.body.appendChild(tooltip);
+    }
+    return tooltip;
+  }
+
+  function showDiagramTooltip(content, x, y) {
+    const tooltip = createDiagramTooltip();
+    tooltip.innerHTML = content;
+    tooltip.style.left = `${x + 12}px`;
+    tooltip.style.top = `${y + 12}px`;
+    tooltip.classList.add('visible');
+  }
+
+  function hideDiagramTooltip() {
+    const tooltip = document.getElementById('diagramTooltip');
+    if (tooltip) tooltip.classList.remove('visible');
+  }
+
+  // Add hover/tooltip events to nodes and edges
+  function addDiagramHoverEvents(svg) {
+    // Remove previous listeners by cloning
+    function replaceWithClone(el) {
+      const clone = el.cloneNode(true);
+      el.parentNode.replaceChild(clone, el);
+      return clone;
+    }
+    // Nodes (rect, ellipse, polygon)
+    svg.querySelectorAll('rect, ellipse, polygon').forEach(node => {
+      const orig = node;
+      const el = replaceWithClone(orig);
+      el.addEventListener('mouseenter', e => {
+        el.classList.add('highlight-node');
+        let label = '';
+        // Try to get label from next sibling text element
+        const text = el.parentNode.querySelector('text');
+        if (text) label = text.textContent;
+        showDiagramTooltip(label || 'Node', e.clientX, e.clientY);
+      });
+      el.addEventListener('mousemove', e => {
+        const tooltip = document.getElementById('diagramTooltip');
+        if (tooltip && tooltip.classList.contains('visible')) {
+          tooltip.style.left = `${e.clientX + 12}px`;
+          tooltip.style.top = `${e.clientY + 12}px`;
+        }
+      });
+      el.addEventListener('mouseleave', () => {
+        el.classList.remove('highlight-node');
+        hideDiagramTooltip();
+      });
+    });
+    // Edges (paths with marker-end)
+    svg.querySelectorAll('path[marker-end]').forEach(path => {
+      const orig = path;
+      const el = replaceWithClone(orig);
+      el.addEventListener('mouseenter', e => {
+        el.classList.add('highlight-edge');
+        // Try to get label from sibling text
+        let label = '';
+        const next = el.nextElementSibling;
+        if (next && next.tagName === 'text') label = next.textContent;
+        showDiagramTooltip(label || 'Edge', e.clientX, e.clientY);
+      });
+      el.addEventListener('mousemove', e => {
+        const tooltip = document.getElementById('diagramTooltip');
+        if (tooltip && tooltip.classList.contains('visible')) {
+          tooltip.style.left = `${e.clientX + 12}px`;
+          tooltip.style.top = `${e.clientY + 12}px`;
+        }
+      });
+      el.addEventListener('mouseleave', () => {
+        el.classList.remove('highlight-edge');
+        hideDiagramTooltip();
+      });
+    });
+  }
+
+  // Patch: Enhance diagram after drawing
+  function enhanceDiagramInteractivity(svg) {
+    addDiagramHoverEvents(svg);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    console.log("Initializing enhanced diagram features");
+    window.animateDiagram = animateDiagram;  // Make animateDiagram globally accessible
+    window.diagramExamples = diagramExamples; // Make examples globally accessible
+    // Patch: also expose enhanceDiagramInteractivity
+    window.enhanceDiagramInteractivity = enhanceDiagramInteractivity;
+    initEnhancedDiagram();
+  });
 
 // Initialize when DOM is loaded
 window.addEventListener('DOMContentLoaded', () => {

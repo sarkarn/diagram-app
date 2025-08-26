@@ -248,13 +248,15 @@ svg:hover {
   min-width: 300px;
   display: flex;
   flex-direction: column;
+  margin-right: 10px; /* Added margin to prevent overlap */
 }
 
 .diagram-pane {
-  flex: 1.5;
+  flex: 1.47; /* Reduced from 1.5 to make diagram pane 6px narrower */
   min-width: 300px;
   display: flex;
   flex-direction: column;
+  margin-left: 10px; /* Added margin to prevent overlap */
 }
 
 /* Loading indicator */
@@ -431,6 +433,17 @@ svg:hover {
 
 .highlight-node {
   animation: highlightNode var(--animation-duration) ease;
+  filter: drop-shadow(0 0 8px #4a90e2) brightness(1.1);
+  stroke: #4a90e2 !important;
+  stroke-width: 3px !important;
+  cursor: pointer;
+}
+
+.highlight-edge {
+  filter: drop-shadow(0 0 6px #fbc02d) brightness(1.1);
+  stroke: #fbc02d !important;
+  stroke-width: 3px !important;
+  cursor: pointer;
 }
 
 @keyframes fadeInOut {
@@ -519,4 +532,22 @@ marker path {
   stroke: black !important;
   stroke-width: 0.5px !important;
   fill-opacity: 1 !important;
+}
+
+/* Styles for different node types */
+.diagram-node {
+  cursor: pointer;
+  transition: filter 0.2s ease-in-out;
+}
+
+.diagram-node:hover {
+  filter: url(#softGlow);
+}
+
+.diagram-edge {
+  transition: stroke-width 0.2s ease-in-out;
+}
+
+.diagram-edge:hover {
+  stroke-width: 2.5px !important;
 }
