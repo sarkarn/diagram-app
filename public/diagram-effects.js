@@ -656,7 +656,34 @@ note: Use Case Diagram Legend
 note: -- : Association (interaction between actor and use case)
 note: <.. : Include relationship (base use case includes another)
 note: <-- : Extend relationship (one use case extends another)
-note: --|> : Generalization/Inheritance (one actor inherits from another)`
+note: --|> : Generalization/Inheritance (one actor inherits from another)`,
+
+  mindmap: `root "Project Planning"
+node_1 "Requirements" <- root
+node_2 "Design" <- root
+node_3 "Implementation" <- root
+node_4 "Testing" <- root
+node_5 "Deployment" <- root
+
+node_1_1 "Functional" <- node_1
+node_1_2 "Non-Functional" <- node_1
+node_1_3 "User Stories" <- node_1
+
+node_2_1 "Architecture" <- node_2
+node_2_2 "UI/UX" <- node_2
+node_2_3 "Database" <- node_2
+
+node_3_1 "Frontend" <- node_3
+node_3_2 "Backend" <- node_3
+node_3_3 "API" <- node_3
+
+node_4_1 "Unit Tests" <- node_4
+node_4_2 "Integration Tests" <- node_4
+node_4_3 "User Acceptance" <- node_4
+
+node_5_1 "DevOps" <- node_5
+node_5_2 "Monitoring" <- node_5
+node_5_3 "Maintenance" <- node_5`
 };
 
 // Create an "Examples" dropdown in the toolbar

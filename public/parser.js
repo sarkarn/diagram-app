@@ -80,6 +80,9 @@ window.draw = function() {
   } else if (type === 'usecase') {
     console.log("Drawing use case diagram");
     drawUseCase(input, svg, group);
+  } else if (type === 'mindmap') {
+    console.log("Drawing mind map");
+    drawMindMap(input, svg, group);
   } else {
     console.error("Unknown diagram type:", type);
   }
@@ -2043,4 +2046,267 @@ function calculateConnectionPoints(x1, y1, w1, h1, x2, y2, w2, h2) {
   }
   
   return [sourceX, sourceY, targetX, targetY];
+}
+
+// Function to draw a mind map
+function drawMindMap(input, svg, group) {
+  // Parse the input
+  const lines = input.trim().split('\n');
+  const nodes = {};
+  const connections = [];
+  let rootNode = null;
+
+  // First pass: identify all nodes
+  for (const line of lines) {
+    const match = line.match(/^(\S+)\s+"([^"]+)"(?:\s+<-\s+(\S+))?$/);
+    if (match) {
+      const [_, id, label, parentId] = match;
+      
+      // Create node if it doesn't exist
+      if (!nodes[id]) {
+        nodes[id] = {
+          id,
+          label,
+          children: [],
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+          level: 0
+        };
+      } else {
+        nodes[id].label = label;
+      }
+
+      // Set root node or create connection
+      if (parentId) {
+        connections.push({ from: parentId, to: id });
+        
+        // Make sure parent node exists
+        if (!nodes[parentId]) {
+          nodes[parentId] = {
+            id: parentId,
+            label: parentId,
+            children: [],
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            level: 0
+          };
+        }
+        nodes[parentId].children.push(id);
+      } else {
+        rootNode = id;
+      }
+    }
+  }
+
+  // If no root was explicitly marked, take the first node with no parent
+  if (!rootNode) {
+    for (const nodeId in nodes) {
+      if (!connections.some(conn => conn.to === nodeId)) {
+        rootNode = nodeId;
+        break;
+      }
+    }
+  }
+
+  // Calculate levels for each node (depth from root)
+  function calculateLevels(nodeId, level = 0) {
+    const node = nodes[nodeId];
+    node.level = level;
+    for (const childId of node.children) {
+      calculateLevels(childId, level + 1);
+    }
+  }
+
+  if (rootNode) {
+    calculateLevels(rootNode);
+  }
+
+  // Calculate node dimensions
+  const tempText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  tempText.setAttribute('font-family', 'Arial');
+  tempText.setAttribute('font-size', '14px');
+  
+  for (const nodeId in nodes) {
+    const node = nodes[nodeId];
+    tempText.textContent = node.label;
+    const bbox = { width: node.label.length * 8, height: 20 }; // Approximate if getBBox not available
+    
+    // Add padding
+    node.width = bbox.width + 30;
+    node.height = bbox.height + 20;
+  }
+
+  // Layout the mind map - horizontal tree layout
+  const levelWidth = {}; // Width per level
+  const levelNodes = {}; // Nodes per level
+  
+  // Initialize
+  for (const nodeId in nodes) {
+    const level = nodes[nodeId].level;
+    if (!levelWidth[level]) levelWidth[level] = 0;
+    if (!levelNodes[level]) levelNodes[level] = [];
+    
+    levelWidth[level] += nodes[nodeId].width + 20; // node width + gap
+    levelNodes[level].push(nodeId);
+  }
+  
+  // Calculate vertical position for each level
+  const levelHeight = 120; // space between levels
+  
+  // Calculate horizontal positions for nodes at each level
+  for (const level in levelNodes) {
+    const nodesInLevel = levelNodes[level];
+    let totalWidth = nodesInLevel.reduce((sum, nodeId) => sum + nodes[nodeId].width + 20, 0) - 20;
+    let startX = 400 - (totalWidth / 2); // Center the level
+    
+    for (const nodeId of nodesInLevel) {
+      const node = nodes[nodeId];
+      node.x = startX + node.width / 2;
+      node.y = 100 + level * levelHeight;
+      startX += node.width + 20;
+    }
+  }
+
+  // Draw nodes
+  const colors = [
+    '#e3f2fd', // level 0 - blue lightest
+    '#bbdefb', // level 1 - blue lighter
+    '#90caf9', // level 2 - blue light
+    '#64b5f6', // level 3 - blue
+    '#42a5f5', // level 4 - blue darker
+    '#2196f3'  // level 5 - blue darkest
+  ];
+
+  for (const nodeId in nodes) {
+    const node = nodes[nodeId];
+    const colorIndex = Math.min(node.level, colors.length - 1);
+    
+    // Node background
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', node.x - node.width / 2);
+    rect.setAttribute('y', node.y - node.height / 2);
+    rect.setAttribute('width', node.width);
+    rect.setAttribute('height', node.height);
+    rect.setAttribute('rx', 10);
+    rect.setAttribute('ry', 10);
+    rect.setAttribute('fill', colors[colorIndex]);
+    rect.setAttribute('stroke', '#1976D2');
+    rect.setAttribute('stroke-width', '1.5');
+    rect.setAttribute('filter', 'url(#shadow)');
+    
+    // Node text
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', node.x);
+    text.setAttribute('y', node.y + 5); // slight adjustment for better centering
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('font-family', 'Arial');
+    text.setAttribute('font-size', '14px');
+    text.setAttribute('font-weight', node.level === 0 ? 'bold' : 'normal');
+    text.setAttribute('fill', '#000000');
+    text.textContent = node.label;
+    
+    // Add interactivity data attributes
+    rect.setAttribute('data-node-id', node.id);
+    text.setAttribute('data-node-id', node.id);
+    
+    group.appendChild(rect);
+    group.appendChild(text);
+  }
+
+  // Draw connections
+  for (const connection of connections) {
+    const fromNode = nodes[connection.from];
+    const toNode = nodes[connection.to];
+    
+    if (!fromNode || !toNode) continue;
+    
+    // Calculate path points
+    const startX = fromNode.x;
+    const startY = fromNode.y + fromNode.height / 2;
+    const endX = toNode.x;
+    const endY = toNode.y - toNode.height / 2;
+    
+    // Create curved path
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    
+    // Create a curved path
+    const controlPoint1X = startX;
+    const controlPoint1Y = startY + (endY - startY) / 3;
+    const controlPoint2X = endX;
+    const controlPoint2Y = endY - (endY - startY) / 3;
+    
+    path.setAttribute('d', `M${startX},${startY} C${controlPoint1X},${controlPoint1Y} ${controlPoint2X},${controlPoint2Y} ${endX},${endY}`);
+    path.setAttribute('stroke', '#1976D2');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('fill', 'none');
+    
+    group.appendChild(path);
+  }
+  
+  // Add a legend for mind map
+  addLegend(group, [
+    { color: colors[0], label: "Root Node" },
+    { color: colors[1], label: "Level 1" },
+    { color: colors[2], label: "Level 2" },
+    { color: colors[3], label: "Level 3+" }
+  ]);
+}
+
+// Helper function to add a legend to diagrams
+function addLegend(group, items) {
+  const legend = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  legend.classList.add('diagram-legend');
+  
+  // Create legend background
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('x', 650);
+  bg.setAttribute('y', 20);
+  bg.setAttribute('width', 160);
+  bg.setAttribute('height', 30 + items.length * 25);
+  bg.setAttribute('rx', 5);
+  bg.setAttribute('ry', 5);
+  bg.setAttribute('fill', 'rgba(255, 255, 255, 0.9)');
+  bg.setAttribute('stroke', '#ccc');
+  bg.setAttribute('stroke-width', '1');
+  legend.appendChild(bg);
+  
+  // Add title
+  const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  title.setAttribute('x', 730);
+  title.setAttribute('y', 40);
+  title.setAttribute('text-anchor', 'middle');
+  title.setAttribute('font-family', 'Arial');
+  title.setAttribute('font-weight', 'bold');
+  title.setAttribute('font-size', '14px');
+  title.textContent = 'Legend';
+  legend.appendChild(title);
+  
+  // Add legend items
+  items.forEach((item, index) => {
+    // Color swatch
+    const swatch = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    swatch.setAttribute('x', 670);
+    swatch.setAttribute('y', 50 + index * 25);
+    swatch.setAttribute('width', 15);
+    swatch.setAttribute('height', 15);
+    swatch.setAttribute('fill', item.color);
+    swatch.setAttribute('stroke', '#666');
+    swatch.setAttribute('stroke-width', '0.5');
+    legend.appendChild(swatch);
+    
+    // Label
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('x', 695);
+    label.setAttribute('y', 63 + index * 25);
+    label.setAttribute('font-family', 'Arial');
+    label.setAttribute('font-size', '12px');
+    label.textContent = item.label;
+    legend.appendChild(label);
+  });
+  
+  group.appendChild(legend);
 }
